@@ -156,17 +156,19 @@ body.dark .shell .bottom-nav {
 }
 
 #profile {
-  --profile-sage: #e3eee5;
-  --profile-border: #c9dacf;
-  --profile-streak-fill: #f4eadd;
-  --profile-streak-ink: #70451f;
-  --profile-goal-fill: #d4e7dc;
-  --profile-goal-ink: #245442;
+  --profile-sage: #d3e7d9;
+  --profile-border: #a5c2b1;
+  --profile-description: #42564a;
+  --profile-streak-fill: #f3d199;
+  --profile-streak-ink: #573211;
+  --profile-goal-fill: #add8c4;
+  --profile-goal-ink: #173f32;
 }
 
 .dark #profile {
   --profile-sage: #223832;
   --profile-border: #405e52;
+  --profile-description: var(--muted);
   --profile-streak-fill: #46372a;
   --profile-streak-ink: #f4d0a3;
   --profile-goal-fill: #2c4b40;
@@ -206,7 +208,7 @@ body.dark .shell .bottom-nav {
 
 #profile .profile-identity p {
   margin: 3px 0 0;
-  color: var(--muted);
+  color: var(--profile-description);
   font-size: 14px;
 }
 
