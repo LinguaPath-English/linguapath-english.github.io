@@ -18,11 +18,6 @@
   $('.round-arrow').setAttribute('aria-label', 'Start a random skill warm-up');
   $('#close-practice').setAttribute('aria-label', 'Pause practice and go back');
   $('#close-edit').setAttribute('aria-label', 'Close profile editor');
-  $('#profile-target').closest('label').remove(); // The actual daily goal is always ten.
-  $('#profile-emoji').removeAttribute('maxlength');
-  $('#profile-emoji').maxLength = 16;
-  $('#profile-name').maxLength = 60;
-  $('#profile-goal').maxLength = 100;
   $('#answer-result').setAttribute('role', 'status');
   $('#answer-result').setAttribute('aria-live', 'polite');
   $('.lesson-progress').setAttribute('role', 'progressbar');
@@ -96,6 +91,7 @@
     const dark = document.body.classList.contains('dark');
     $('#theme-switch').setAttribute('role', 'switch');
     $('#theme-switch').setAttribute('aria-checked', String(dark));
+    $('#profile-theme-state').textContent = dark ? 'Dark mode' : 'Light mode';
     $('#theme-toggle').setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
     $('#profile-menu-toggle').textContent = st.profile.emoji || '🌱';
   };
@@ -103,6 +99,7 @@
   new MutationObserver(() => {
     const dark = document.body.classList.contains('dark');
     $('#theme-switch').setAttribute('aria-checked', String(dark));
+    $('#profile-theme-state').textContent = dark ? 'Dark mode' : 'Light mode';
     $('#theme-toggle').setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
   }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
@@ -183,7 +180,7 @@
       $('.shell').inert = anyOpen;
       document.body.classList.toggle('dialog-open', anyOpen);
       if (open) {
-        dialog.focus({ preventScroll: true });
+        (panel.id === 'edit-modal' ? $('#profile-name') : dialog).focus({ preventScroll: true });
       } else {
         if (panel.id === 'practice-modal') { window.speechSynthesis?.cancel(); clearSpeakingCapture(); }
         if (opener?.isConnected) opener.focus({ preventScroll: true });

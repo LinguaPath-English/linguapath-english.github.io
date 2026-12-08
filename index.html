@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="ambient-background.css?v=20261206-1" />
   <link rel="stylesheet" href="writing.css?v=20261012-1" />
   <link rel="stylesheet" href="classroom.css?v=20261018-2" />
-  <link rel="stylesheet" href="student-design.css?v=20261207-5" />
+  <link rel="stylesheet" href="student-design.css?v=20261207-6" />
   <link rel="stylesheet" href="frosted-glass.css?v=20261207-1" />
 </head>
 <body>
@@ -61,26 +61,60 @@
       <section class="view" id="momentum"><div class="section-heading"><div><p class="eyebrow">Daily momentum</p><h1>Your progress today</h1><p class="muted">Small sessions add up. Keep the path moving.</p></div><button class="secondary" data-nav="today">← Back to today</button></div><div class="momentum-detail-grid"><div class="momentum-detail-card momentum-streak"><span class="detail-icon">🔥</span><p class="eyebrow">Current streak</p><strong id="momentum-streak">0 days</strong><small>Keep practicing daily</small></div><div class="momentum-detail-card"><span class="detail-icon">✓</span><p class="eyebrow">Daily streak goal</p><strong id="momentum-today">0 / 10</strong><small id="momentum-extra">Exercises completed</small></div><div class="momentum-detail-card"><span class="detail-icon">★</span><p class="eyebrow">Total correct</p><strong id="momentum-correct">0</strong><small>Across all tiers</small></div><div class="momentum-detail-card"><span class="detail-icon">↗</span><p class="eyebrow">Next-tier requirement</p><strong id="momentum-next">100 left</strong><small>Across all skills in this tier</small></div></div><div class="momentum-panel"><div><p class="eyebrow">Today’s checklist</p><h2 id="momentum-message">Answer 10 exercises today to earn your streak.</h2></div><div class="daily-dots" id="daily-dots"></div></div><div class="momentum-panel"><div><p class="eyebrow">Practice summary</p><p class="muted" id="momentum-summary">Your completed lessons and review items will appear here.</p></div><button class="primary" data-action="practice">Practice now <span>→</span></button></div></section>
       <section class="view" id="journey"><div class="section-heading"><div><p class="eyebrow">Progress map</p><h1>Your journey</h1><p class="muted">See what you need to unlock the next tier.</p></div></div><div class="tier-card"><div><p class="eyebrow">Tier 1 · Foundations</p><h2>68 correct answers</h2><p class="muted">32 correct answers to the next tier</p></div><div class="tier-badge">B1</div></div><div class="journey-list" id="journey-list"></div></section>
       <section class="view" id="skills"><div class="section-heading"><div><p class="eyebrow">Practice room</p><h1>Build your skills</h1><p class="muted">Choose a focus and make today count.</p></div></div><div class="skill-grid skill-grid-large"></div><div class="achievement-head"><div><h2>Achievements</h2><p class="muted">Small wins become exam confidence.</p></div><span class="pill">4 of 12 unlocked</span></div><div class="achievement-grid"></div></section>
-      <section class="view" id="profile"><div class="section-heading"><div><p class="eyebrow">Your space</p><h1>Your profile</h1><p class="muted">Progress that feels good to look at.</p></div><button class="secondary" data-action="edit">Edit profile</button></div><div class="profile-card"><div class="profile-avatar">ES</div><div><h2>Esteban</h2><p>Cambridge Linguaskill learner</p></div><div class="profile-stat"><span>🔥</span><strong>7 days</strong><small>current streak</small></div><div class="profile-stat"><span>🎯</span><strong>B2 goal</strong><small>learning target</small></div></div><div class="settings-card"><div><strong>Dark mode</strong><p class="muted">Use a darker color palette</p></div><button class="switch" id="theme-switch" aria-label="Toggle dark mode"><span></span></button></div><div class="mistakes"><h2>Keep going</h2><p class="muted">Complete a lesson to build your review history.</p></div></section>
+      <section class="view" id="profile">
+        <div class="section-heading"><h1>Your profile</h1></div>
+        <div class="profile-card">
+          <div class="profile-identity">
+            <div class="profile-avatar" aria-hidden="true">🌱</div>
+            <div><h2>Learner</h2><p>Cambridge Linguaskill learner</p></div>
+            <button class="secondary" type="button" data-action="edit">Edit profile</button>
+          </div>
+          <div class="profile-stats">
+            <div class="profile-stat"><small>Current streak</small><strong id="profile-streak">0 days</strong></div>
+            <div class="profile-stat"><small>Learning goal</small><strong id="profile-learning-goal">Reach B2</strong></div>
+          </div>
+        </div>
+        <div class="settings-card">
+          <div><h2>Appearance</h2><p class="muted" id="profile-theme-state">Light mode</p></div>
+          <button class="switch" id="theme-switch" type="button" aria-label="Dark mode"><span></span></button>
+        </div>
+        <section class="mistakes" aria-label="Practice history"></section>
+      </section>
     </main>
     </div>
     <nav class="bottom-nav" aria-label="Main navigation"><button class="nav-item active" data-nav="today"><span>⌂</span>Today</button><button class="nav-item" data-nav="journey"><span>⌁</span>Journey</button><button class="nav-item" data-nav="skills"><span>✦</span>Skills</button><button class="nav-item" data-nav="profile"><span>○</span>Profile</button></nav>
   </div>
   <div class="practice-modal" id="practice-modal" aria-hidden="true"><div class="practice-dialog"><div class="practice-top"><button class="icon-button" id="close-practice">←</button><div><p class="eyebrow" id="practice-skill">Listening</p><strong id="practice-count">Exercise 1 of 100</strong></div><span class="practice-score" id="practice-score">0 / 100 correct</span></div><div class="level-row"><span>Choose your level</span><div id="level-buttons"></div></div><div class="lesson-progress"><span id="lesson-progress-bar"></span></div><p class="practice-meta" id="practice-lesson">Lesson 1 · Tier 1</p><div class="practice-save-feedback"><span id="practice-save-status" role="status" aria-live="polite">Loading progress…</span><button id="practice-sync-retry" type="button" hidden>Retry sync</button></div><div class="question-card"><p class="eyebrow">Practice question</p><button class="secondary audio-button" id="play-audio" type="button">▶ Play passage</button><button class="text-button transcript-button" id="toggle-transcript" type="button">Show transcript</button><h2 id="question-text"></h2><p id="question-transcript" class="question-transcript"></p><div id="writing-practice" class="writing-practice" style="display:none"><label for="writing-response">Draft your own response first</label><textarea id="writing-response" rows="4" placeholder="Write your answer here…"></textarea><p>When you’re ready, compare it with the sample answers and choose the strongest one.</p><button class="secondary" id="show-writing-samples" type="button" disabled>Compare with sample answers</button></div><div id="speaking-practice" class="speaking-practice" style="display:none"><p>Answer the examiner aloud before viewing the sample responses. Then review yourself:</p><ul><li>I answered the question directly.</li><li>I added a relevant reason or detail.</li><li>My response was clear and organized.</li></ul><button class="secondary" id="start-speaking" type="button">Start recording</button><button class="secondary" id="stop-speaking" type="button" style="display:none">Stop recording</button><button class="text-button" id="continue-speaking" type="button">I’ve answered out loud</button><p id="speaking-status" aria-live="polite">Your recording stays in this browser and is not uploaded.</p><audio id="speaking-recording" controls hidden></audio></div><div id="answer-options"></div></div><p class="answer-result" id="answer-result"></p><button class="primary full" id="check-answer" disabled>Check answer</button><p class="practice-note">To unlock the next tier, get 100 answers correct and clear all missed-question reviews for that tier. The green score above is for this skill and tier.</p></div></div>
-  <div class="edit-modal" id="edit-modal" aria-hidden="true"><div class="edit-dialog"><div class="practice-top"><div><p class="eyebrow">Your profile</p><h2>Customize your space</h2></div><button class="icon-button" id="close-edit">×</button></div><label>Name<input id="profile-name" /></label><label>Learning goal<input id="profile-goal" /></label><label>Avatar<input id="profile-emoji" maxlength="2" /></label><label>Daily lessons<input id="profile-target" type="number" min="1" max="10" /></label><button class="primary full" id="save-profile">Save profile</button></div></div>
+  <div class="edit-modal" id="edit-modal" aria-hidden="true">
+    <div class="edit-dialog">
+      <div class="practice-top">
+        <h2>Edit profile</h2>
+        <button class="icon-button" id="close-edit" type="button">×</button>
+      </div>
+      <form id="profile-form">
+        <label>Display name<input id="profile-name" maxlength="60" autocomplete="nickname" /></label>
+        <label>Learning goal<input id="profile-goal" maxlength="100" placeholder="e.g. Reach B2" /></label>
+        <label>Avatar emoji<input id="profile-emoji" maxlength="16" placeholder="🌱" /></label>
+        <div class="profile-edit-actions">
+          <button class="secondary" id="cancel-edit" type="button">Cancel</button>
+          <button class="primary" id="save-profile" type="submit">Save profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
   <div class="toast" role="status" aria-live="polite"></div>
   <dialog id="review-dialog" class="review-dialog" aria-labelledby="review-heading"><header><h2 id="review-heading" tabindex="-1">Recall practice</h2><button id="close-review" class="secondary" type="button" aria-label="Close recall practice">Close</button></header><p id="review-position" class="muted"></p><h3 id="review-question"></h3><button id="review-listen" class="secondary" type="button" hidden>Play audio</button><p id="review-transcript" hidden></p><div id="review-options"></div><p id="review-feedback" role="status" aria-live="polite"></p><button id="review-check" class="primary full" type="button">Check answer</button><p class="muted">Recall reviews do not add to exercise totals, tier scores, or your daily goal.</p></dialog>
-  <script src="script.js?v=20261207-2"></script>
+  <script src="script.js?v=20261207-6"></script>
   <script src="improvements.js?v=20261207-2"></script>
   <script src="ambient-background.js?v=20261206-1"></script>
   <script src="progress-sync.js?v=20261018-1"></script>
   <script src="supabase-auth.js?v=20261025-1"></script>
   <script src="sync-indicator.js?v=20261013-1"></script>
-  <script src="interface.js?v=20261207-5"></script>
+  <script src="interface.js?v=20261207-6"></script>
   <script src="writing.js?v=20261014-5"></script>
   <script src="learning-tools.js?v=20261014-5"></script>
   <script src="classroom.js?v=20261018-1"></script>
-  <script src="achievements.js?v=20261207-2"></script>
+  <script src="achievements.js?v=20261207-6"></script>
   <script src="student-motion.js?v=20261207-2"></script>
 </body>
 </html>
