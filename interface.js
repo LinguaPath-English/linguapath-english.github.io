@@ -2,12 +2,6 @@
 (() => {
   const $ = selector => document.querySelector(selector);
   const welcome = $('#welcome-guide');
-  $('#welcome-dismiss').addEventListener('click', () => {
-    st.onboardingSeen = true;
-    save();
-    render();
-    $('#today [data-skill]')?.focus();
-  });
   const paths = {
     today: '<path d="m3 10 7.6-6.3a2.2 2.2 0 0 1 2.8 0L21 10M5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M9 21v-6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6"/>',
     journey: '<path d="M6 18h9a4 4 0 0 0 0-8H9a3 3 0 0 1 0-6h7"/><circle cx="5" cy="18" r="2.5" fill="currentColor" stroke="none"/><circle cx="18" cy="4" r="2.5"/><circle cx="12" cy="10" r="1.5" fill="currentColor" stroke="none"/>',
@@ -36,9 +30,10 @@
   $('.lesson-progress').setAttribute('aria-valuemin', '0');
   $('.lesson-progress').setAttribute('aria-valuemax', '100');
 
-  const resumeHint = document.createElement('p');
-  resumeHint.className = 'resume-hint';
-  $('#today .section-heading > div').append(resumeHint);
+  const resumeContext = $('#resume-context');
+  const resumeTitle = $('#resume-title');
+  const resumeHint = $('#resume-hint');
+  const todayPractice = $('#today [data-action="practice"]');
   const keyboardHint = document.createElement('p');
   keyboardHint.className = 'keyboard-hint';
   keyboardHint.textContent = '1–4 to choose an answer · Esc to pause';
@@ -61,6 +56,11 @@
   document.querySelectorAll('[data-action="practice"]').forEach(button => button.addEventListener('click', event => {
     event.stopImmediatePropagation();
     const saved = resumeTarget();
+    if (button === todayPractice && !welcome.hidden) {
+      st.onboardingSeen = true;
+      save();
+      welcome.hidden = true;
+    }
     openPractice(saved?.skill || 'Listening', saved || null);
   }, true));
   render = () => {
@@ -68,12 +68,15 @@
     welcome.hidden = !window.__lpCloudUser || !!st.onboardingSeen || (Number(st.exercisesCompleted) || 0) > 0;
     document.body.classList.toggle('dark', !!st.profile.dark);
     const saved = resumeTarget();
-    $('#today [data-action="practice"]').textContent = saved ? `Continue ${saved.skill} →` : 'Start practicing →';
-    $('#today [data-action="practice"]').setAttribute('aria-label', saved
-      ? `Continue ${saved.skill}, Tier ${saved.tier}, ${saved.phase === 'review' ? 'missed-question review' : `Exercise ${saved.i + 1}`}` : 'Start practicing');
-    resumeHint.textContent = saved
-      ? `${saved.skill} · Tier ${saved.tier} · ${saved.phase === 'review' ? 'Missed-question review' : `Exercise ${saved.i + 1}`}`
-      : 'Ten exercises. One small step forward.';
+    const skill = saved && skills.find(([name]) => name === saved.skill);
+    resumeContext.hidden = !skill;
+    resumeContext.textContent = skill ? `${saved.skill} · Tier ${saved.tier}` : '';
+    resumeTitle.textContent = skill ? skill[2] : 'Start your practice';
+    resumeHint.textContent = skill
+      ? (saved.phase === 'review' ? 'Review your missed questions' : `Exercise ${saved.i + 1}`)
+      : 'Choose a skill below or start with Listening.';
+    todayPractice.textContent = skill ? `Continue ${saved.skill} →` : 'Start practicing →';
+    todayPractice.setAttribute('aria-describedby', 'resume-context resume-hint');
     const dark = document.body.classList.contains('dark');
     $('#theme-switch').setAttribute('role', 'switch');
     $('#theme-switch').setAttribute('aria-checked', String(dark));
@@ -130,7 +133,6 @@
   go = (id, fromHistory = false) => {
     if (!document.querySelector(`.view[id="${CSS.escape(id)}"]`)) return;
     originalGo(id);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) window.scrollTo(0, 0);
     document.querySelectorAll('.nav-item').forEach(button => {
       const active = button.dataset.nav === id || (id === 'momentum' && button.dataset.nav === 'today');
       button.classList.toggle('active', active);
@@ -144,7 +146,6 @@
   };
   window.addEventListener('popstate', () => go(location.hash.slice(1) || 'today', true));
   $('.topbar .brand').addEventListener('click', event => { event.preventDefault(); go('today'); });
-  $('.momentum-link').addEventListener('keydown', event => { if (event.key === ' ') event.preventDefault(); });
 
   // Keep focus in an open dialog, return it to the opener, and stop background scroll.
   const panels = [$('#practice-modal'), $('#edit-modal')];

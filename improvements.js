@@ -151,14 +151,10 @@ render = () => {
   const count = Math.max(0, Number(st.today) || 0);
   const goalCount = Math.min(10, count);
   const extra = count - goalCount;
-  const tier = currentTier();
   const accent = document.querySelector('.momentum .accent-text');
-  if (accent) accent.textContent = extra ? `Daily goal complete · ${extra} extra exercise${extra === 1 ? '' : 's'}` : `${goalCount}/10 exercises answered today`;
+  if (accent) accent.textContent = extra ? `Daily goal complete · ${extra} extra exercise${extra === 1 ? '' : 's'}` : `${goalCount} of 10 exercises answered today`;
   document.querySelector('#momentum-today').textContent = `${goalCount} / 10`;
-  document.querySelector('#momentum-extra').textContent = extra ? `${extra} extra exercise${extra === 1 ? '' : 's'} today` : 'Exercises completed';
-  document.querySelector('#momentum-next').textContent = tier < 3 ? `${Math.max(0, 100 - st.correctByTier[tier - 1])} left` : 'All unlocked';
-  const tierNote = document.querySelector('.tier-card .muted');
-  if (tierNote) tierNote.textContent = tier < 3 ? `${Math.max(0, 100 - st.correctByTier[tier - 1])} correct answers across all skills to the next tier` : 'All tiers unlocked';
+  document.querySelector('#momentum-extra').textContent = extra ? `${extra} extra exercise${extra === 1 ? '' : 's'} today` : 'Exercises answered';
   document.querySelectorAll('#daily-dots span').forEach((dot, i) => dot.classList.toggle('done', i < goalCount));
 };
 render();
@@ -330,13 +326,22 @@ const renderWithRetryGate = render;
 render = () => {
   renderWithRetryGate();
   const tier = currentTier(), pending = skills.reduce((sum, [skill]) => sum + missedList(skill, tier).length, 0);
+  const left = Math.max(0, 100 - st.correctByTier[tier - 1]);
   const next = document.querySelector('#momentum-next');
-  if (next) next.textContent = pending ? `${pending} to retry` : tier < 3 ? `${Math.max(0, 100 - st.correctByTier[tier - 1])} left` : 'All unlocked';
   const nextNote = document.querySelector('#momentum-next + small');
-  if (nextNote) nextNote.textContent = pending ? `Clear Tier ${tier} misses to unlock the next tier` : 'Correct across all skills';
   const tierNote = document.querySelector('.tier-card .muted');
-  if (tierNote) tierNote.textContent = pending
-    ? `${pending} missed question${pending === 1 ? '' : 's'} must be answered correctly before Tier ${tier + 1} unlocks`
-    : tier < 3 ? `${Math.max(0, 100 - st.correctByTier[tier - 1])} correct answers across all skills to the next tier` : 'All tiers unlocked';
+  if (tier === 3) {
+    next.textContent = 'All unlocked';
+    nextNote.textContent = 'Tier 3 is the final tier';
+    tierNote.textContent = 'Tier 3 is the final tier.';
+    return;
+  }
+  const retry = `${pending} missed question${pending === 1 ? '' : 's'} to retry`;
+  next.textContent = left ? `${left} correct to go` : retry;
+  nextNote.textContent = left && pending ? retry : `To unlock Tier ${tier + 1}`;
+  const correct = `${left} more correct answer${left === 1 ? '' : 's'} across all skills in this tier`;
+  tierNote.textContent = `To unlock Tier ${tier + 1}, ${left
+    ? `get ${correct}${pending ? ` and clear your ${pending} missed question${pending === 1 ? '' : 's'}` : ''}`
+    : `clear your ${pending} missed question${pending === 1 ? '' : 's'}`}.`;
 };
 render();
