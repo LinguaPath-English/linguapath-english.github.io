@@ -156,13 +156,13 @@ body.dark .shell .bottom-nav {
 }
 
 #profile {
-  --profile-sage: #d3e7d9;
-  --profile-border: #a5c2b1;
-  --profile-description: #42564a;
-  --profile-streak-fill: #f3d199;
-  --profile-streak-ink: #573211;
-  --profile-goal-fill: #add8c4;
-  --profile-goal-ink: #173f32;
+  --profile-sage: #f4f6f4;
+  --profile-border: #d5ddd8;
+  --profile-description: #4e6258;
+  --profile-streak-fill: #e8f1ee;
+  --profile-streak-ink: #254e41;
+  --profile-goal-fill: #e9eef5;
+  --profile-goal-ink: #294962;
 }
 
 .dark #profile {
