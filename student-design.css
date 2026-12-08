@@ -155,6 +155,24 @@ body.dark .shell .bottom-nav {
   #today .skill-card strong{font-size:14px}
 }
 
+#profile {
+  --profile-sage: #e3eee5;
+  --profile-border: #c9dacf;
+  --profile-streak-fill: #f4eadd;
+  --profile-streak-ink: #70451f;
+  --profile-goal-fill: #d4e7dc;
+  --profile-goal-ink: #245442;
+}
+
+.dark #profile {
+  --profile-sage: #223832;
+  --profile-border: #405e52;
+  --profile-streak-fill: #46372a;
+  --profile-streak-ink: #f4d0a3;
+  --profile-goal-fill: #2c4b40;
+  --profile-goal-ink: #c6efdc;
+}
+
 #profile .section-heading {
   margin-bottom: 16px;
 }
@@ -162,9 +180,9 @@ body.dark .shell .bottom-nav {
 #profile .profile-card {
   display: block;
   padding: clamp(15px, 3vw, 24px);
-  border: 1px solid var(--line);
+  border: 1px solid var(--profile-border);
   border-radius: 20px;
-  background: var(--surface);
+  background: var(--profile-sage);
   color: var(--ink);
 }
 
@@ -198,18 +216,24 @@ body.dark .shell .bottom-nav {
   gap: 12px;
   margin-top: 18px;
   padding-top: 16px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--profile-border);
 }
 
 #profile .profile-stat {
   padding: 10px 12px;
   border-radius: 12px;
-  background: var(--paper);
+  background: var(--profile-streak-fill);
+  color: var(--profile-streak-ink);
+}
+
+#profile .profile-stat + .profile-stat {
+  background: var(--profile-goal-fill);
+  color: var(--profile-goal-ink);
 }
 
 #profile .profile-stat small {
   margin: 0;
-  color: var(--muted);
+  color: inherit;
   font-size: 13px;
 }
 
