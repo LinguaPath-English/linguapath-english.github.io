@@ -27,6 +27,14 @@
 .badge-intro{margin-bottom:4px;color:var(--ink);font-weight:700}
 .badge-next-requirement{margin:0 0 16px;color:var(--muted);font-size:14px}
 @media(min-width:761px){
+  .practice-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .practice-hero #resume-hint { margin-bottom: 0; }
+  .practice-hero .primary { flex-shrink: 0; }
   #today .skill-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media(max-width:760px){

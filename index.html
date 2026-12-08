@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="ambient-background.css?v=20261206-1" />
   <link rel="stylesheet" href="writing.css?v=20261012-1" />
   <link rel="stylesheet" href="classroom.css?v=20261018-2" />
-  <link rel="stylesheet" href="student-design.css?v=20261207-4" />
+  <link rel="stylesheet" href="student-design.css?v=20261207-5" />
   <link rel="stylesheet" href="frosted-glass.css?v=20261207-1" />
 </head>
 <body>
@@ -27,10 +27,12 @@
           <div><p class="eyebrow" id="today-date"></p><h1>Today</h1><p class="muted">English practice for Cambridge Linguaskill.</p></div>
         </div>
         <div class="practice-hero">
-          <p class="eyebrow" id="resume-context" hidden></p>
-          <h2 id="resume-title">Start your practice</h2>
-          <p id="resume-hint">Choose a skill below or start with Listening.</p>
-          <button class="primary" data-action="practice">Start practicing →</button>
+          <div>
+            <p class="eyebrow" id="resume-context" hidden>Pick up where you left off</p>
+            <h2 id="resume-title">Start your practice</h2>
+            <p id="resume-hint">Choose Listening, Reading, Writing, or Speaking.</p>
+          </div>
+          <button class="primary" data-action="practice" aria-describedby="resume-hint">Choose a skill →</button>
         </div>
         <section class="practice-skills" aria-labelledby="practice-skills-title">
         <div class="section-title"><h2 id="practice-skills-title">Practice by skill</h2><button class="text-button" data-nav="skills">View all →</button></div>
@@ -74,7 +76,7 @@
   <script src="progress-sync.js?v=20261018-1"></script>
   <script src="supabase-auth.js?v=20261025-1"></script>
   <script src="sync-indicator.js?v=20261013-1"></script>
-  <script src="interface.js?v=20261207-2"></script>
+  <script src="interface.js?v=20261207-5"></script>
   <script src="writing.js?v=20261014-5"></script>
   <script src="learning-tools.js?v=20261014-5"></script>
   <script src="classroom.js?v=20261018-1"></script>

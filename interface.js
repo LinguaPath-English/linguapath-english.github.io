@@ -50,12 +50,24 @@
   footer.after(rules);
 
   const renderBeforePolish = render;
-  const resumeTarget = () => Object.values(st.practiceSessions || {}).filter(saved =>
-    saved && tierUnlocked(saved.tier) && (st.sessionCompletedAt?.[`${saved.skill}:${saved.tier}`] || 0) < (saved.updatedAt || 1)
-  ).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0] || st.practiceSession;
+  const canResume = saved => saved && skills.some(([name]) => name === saved.skill) &&
+    tierUnlocked(saved.tier) &&
+    (st.sessionCompletedAt?.[`${saved.skill}:${saved.tier}`] || 0) < (saved.updatedAt || 1);
+  const resumeTarget = () => {
+    const saved = Object.values(st.practiceSessions || {}).filter(canResume)
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+    return saved || (canResume(st.practiceSession) ? st.practiceSession : null);
+  };
   document.querySelectorAll('[data-action="practice"]').forEach(button => button.addEventListener('click', event => {
     event.stopImmediatePropagation();
     const saved = resumeTarget();
+    if (button === todayPractice && !saved) {
+      const firstSkill = $('#today .practice-skills [data-skill]');
+      firstSkill.focus({ preventScroll: true });
+      const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      firstSkill.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'instant' : 'smooth' });
+      return;
+    }
     if (button === todayPractice && !welcome.hidden) {
       st.onboardingSeen = true;
       save();
@@ -68,21 +80,26 @@
     welcome.hidden = !window.__lpCloudUser || !!st.onboardingSeen || (Number(st.exercisesCompleted) || 0) > 0;
     document.body.classList.toggle('dark', !!st.profile.dark);
     const saved = resumeTarget();
-    const skill = saved && skills.find(([name]) => name === saved.skill);
-    resumeContext.hidden = !skill;
-    resumeContext.textContent = skill ? `${saved.skill} · Tier ${saved.tier}` : '';
-    resumeTitle.textContent = skill ? skill[2] : 'Start your practice';
-    resumeHint.textContent = skill
-      ? (saved.phase === 'review' ? 'Review your missed questions' : `Exercise ${saved.i + 1}`)
-      : 'Choose a skill below or start with Listening.';
-    todayPractice.textContent = skill ? `Continue ${saved.skill} →` : 'Start practicing →';
-    todayPractice.setAttribute('aria-describedby', 'resume-context resume-hint');
+    resumeContext.hidden = !saved;
+    resumeTitle.textContent = saved?.skill || 'Start your practice';
+    resumeHint.textContent = 'Choose Listening, Reading, Writing, or Speaking.';
+    todayPractice.textContent = 'Choose a skill →';
+    if (saved) {
+      const tier = missedTierFor(saved.skill, currentTier()) || saved.tier;
+      const review = tier === saved.tier ? saved.phase === 'review' : tier < tierFromCorrectCount();
+      const count = queueFor(saved.skill, tier).length;
+      const exercise = tier === saved.tier ? Math.max(0, Number(saved.i) || 0) + 1 : 1;
+      const position = count ? `Exercise ${Math.min(exercise, count)} of ${count}` : `Exercise ${exercise}`;
+      resumeHint.textContent = `Tier ${tier} · ${review ? 'Missed questions' : position}`;
+      todayPractice.textContent = `Continue ${saved.skill}${review ? ' review' : ''} →`;
+    }
     const dark = document.body.classList.contains('dark');
     $('#theme-switch').setAttribute('role', 'switch');
     $('#theme-switch').setAttribute('aria-checked', String(dark));
     $('#theme-toggle').setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
     $('#profile-menu-toggle').textContent = st.profile.emoji || '🌱';
   };
+  window.addEventListener('lp:questions-ready', () => render());
   new MutationObserver(() => {
     const dark = document.body.classList.contains('dark');
     $('#theme-switch').setAttribute('aria-checked', String(dark));
