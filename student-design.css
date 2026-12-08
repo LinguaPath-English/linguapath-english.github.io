@@ -7,14 +7,20 @@
 .practice-hero h2{font-size:clamp(23px,4vw,30px)}
 #resume-hint{margin:5px 0 12px}
 .practice-hero .primary{padding-block:10px}
-.practice-skills .section-title{margin:15px 0 8px}
-#today .skill-card{min-height:54px;grid-template-columns:32px minmax(0,1fr);gap:8px;padding:8px 10px;border-radius:12px}
+.practice-skills .section-title{margin:18px 0 8px;gap:12px}
+.practice-skills .section-title .text-button{flex-shrink:0}
+#today .skill-card{min-height:56px;grid-template-columns:32px minmax(0,1fr);gap:8px;padding:8px 10px;border-radius:12px}
 #today .skill-card .skill-icon{width:32px;height:32px;grid-row:auto;border-radius:9px}
 #today .skill-icon svg{width:20px;height:20px}
 #today .skill-card strong{font-size:16px}
 #today .skill-card small{display:none}
 #today .skill-grid{gap:8px}
-#today .momentum{margin-top:12px;padding:12px 15px;border-radius:14px}
+#today .momentum{margin-top:14px;padding:14px 16px;border-radius:14px}
+#today :is(.welcome-guide,.lower-grid,.class-assignments,.recall-card){margin-top:14px}
+#today :is(.mini-card,.class-assignments,.recall-card){border-radius:16px}
+#today .momentum .accent-text{margin:0;font-variant-numeric:tabular-nums}
+#today .momentum .progress-track{margin-top:5px}
+#today .welcome-guide summary{font-size:14px}
 .momentum-heading{font-size:16px}
 .bottom-nav{border-radius:999px}
 .bottom-nav .nav-item{border-radius:999px;min-height:48px}
@@ -25,10 +31,12 @@
 }
 @media(max-width:760px){
   .shell-scroll>.topbar{min-height:54px;padding-block:6px}
+  .topbar .sync-status{max-width:65px;line-height:1.2}
+  #today :is(.mini-card,.class-assignments,.recall-card){padding:16px}
   .practice-hero{padding:14px 16px}
 }
 
-{
+:root {
   --student-ease: cubic-bezier(.2,.82,.24,1);
 }
 .shell {
@@ -60,6 +68,9 @@ body.dark .shell .bottom-nav {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
+}
+.dark .bottom-nav .nav-item.active {
+  box-shadow: inset 0 1px #c4f2df24;
 }
 .bottom-nav .nav-item.active {
   box-shadow: inset 0 1px #ffffff65, 0 2px 6px #163b3020;
@@ -111,7 +122,7 @@ body.dark .shell .bottom-nav {
     opacity: 0;
     transition: opacity 220ms var(--student-ease);
   }
-  .critique-mock.dark [data-motion="tilt"]::after {
+  .dark [data-motion="tilt"]::after {
     background: radial-gradient(ellipse at var(--light-x, 50%) var(--light-y, 50%), #ffffff22, transparent 70%);
   }
   [data-motion="tilt"][data-tracking]::after { opacity: 1; }
@@ -129,4 +140,9 @@ body.dark .shell .bottom-nav {
 @keyframes student-tab-select {
   from { transform: scale(.91); }
   to { transform: scale(1); }
+}
+
+@media (max-width:360px) {
+  #today .skill-card{gap:6px;padding-inline:7px}
+  #today .skill-card strong{font-size:14px}
 }
