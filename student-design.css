@@ -9,9 +9,9 @@
 .practice-hero .primary{padding-block:10px}
 .practice-skills .section-title{margin:18px 0 8px;gap:12px}
 .practice-skills .section-title .text-button{flex-shrink:0}
-#today .skill-card{min-height:56px;grid-template-columns:32px minmax(0,1fr);gap:8px;padding:8px 10px;border-radius:12px}
-#today .skill-card .skill-icon{width:32px;height:32px;grid-row:auto;border-radius:9px}
-#today .skill-icon svg{width:20px;height:20px}
+#today .skill-card{min-height:58px;grid-template-columns:var(--skill-tile-size, 38px) minmax(0,1fr);gap:8px;padding:8px 10px;border-radius:12px}
+#today .skill-card .skill-icon{width:var(--skill-tile-size, 38px);height:var(--skill-tile-size, 38px);grid-row:auto;border-radius:10px}
+#today .skill-icon svg{width:var(--skill-symbol-size, 24px);height:var(--skill-symbol-size, 24px)}
 #today .skill-card strong{font-size:16px}
 #today .skill-card small{display:none}
 #today .skill-grid{gap:8px}
@@ -143,6 +143,6 @@ body.dark .shell .bottom-nav {
 }
 
 @media (max-width:360px) {
-  #today .skill-card{gap:6px;padding-inline:7px}
+  #today .skill-card{--skill-tile-size:36px;--skill-symbol-size:23px;gap:6px;padding-inline:7px}
   #today .skill-card strong{font-size:14px}
 }
