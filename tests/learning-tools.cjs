@@ -44,23 +44,41 @@ const handler = read('learning-tools.js').split("$('#review-check').addEventList
 assert.doesNotMatch(handler, /exercisesCompleted|correctByTier|correctBySkillTier|openPractice|P\.i\+\+/);
 console.log('Recall scheduling, answer contrasts, teacher insights, cross-device merges, and reset safety passed.');
 
-// Decorative particles remain static, with no mouse tracking or animation loop.
+// Particles respond to a mouse, return to their original positions, and stop.
 const backgroundEvents = {}, classes = new Set();
-let redraw, fills = [], color = '';
-const canvas = { setAttribute() {}, getContext: () => ({ setTransform() {}, clearRect() { fills = []; }, beginPath() {}, arc() {}, fill() { fills.push(this.fillStyle); } }) };
+let redraw, fills = [], points = [], clock = 0, nextFrame;
+const motion = { matches: true, addEventListener() {} };
+const canvas = { setAttribute() {}, getContext: () => ({ setTransform() {}, clearRect() { fills = []; points = []; }, beginPath() {}, arc(x,y) { points.push([x,y]); }, fill() { fills.push(this.fillStyle); } }) };
 const body = { prepend() {}, classList: { contains: name => classes.has(name) } };
-vm.runInNewContext(read('ambient-background.js'), { document: { body, createElement: () => canvas },
+vm.runInNewContext(read('ambient-background.js'), { document: { body, createElement: () => canvas, addEventListener() {} },
   window: { addEventListener: (name, cb) => backgroundEvents[name] = cb },
+  matchMedia: () => motion, performance: { now: () => clock },
+  requestAnimationFrame: callback => { nextFrame = callback; return 1; },
+  cancelAnimationFrame: () => { nextFrame = undefined; },
   innerWidth: 375, innerHeight: 812, devicePixelRatio: 1,
   MutationObserver: class { constructor(cb) { redraw = cb; } observe() {} } });
-assert.deepEqual(Object.keys(backgroundEvents), ['resize']);
+assert.equal(nextFrame, undefined, 'No idle animation');
 assert.ok(fills.length >= 55, 'Static decorative particles are retained');
-color = fills[0]; classes.add('dark'); redraw();
+const color = fills[0]; classes.add('dark'); redraw();
 assert.notEqual(fills[0], color, 'Particles still adapt to dark mode');
 backgroundEvents.resize(); assert.ok(fills.length >= 55);
 assert.doesNotMatch(read('index.html'), /(?:src|href)="cursor-glass/);
-assert.doesNotMatch(read('ambient-background.js'), /pointermove|requestAnimationFrame/);
+const home = points;
+const [x, y] = home[0];
+const move = pointerType => backgroundEvents.pointermove({ clientX: x + 10, clientY: y, pointerType });
+const tick = () => { const callback = nextFrame; nextFrame = undefined; callback(clock += 34); };
+move('touch');
+assert.equal(nextFrame, undefined);
+move('mouse');
+tick();
+assert.ok(points[0][0] < x, 'Particle moves away from pointer');
+for (let i = 0; nextFrame && i < 500; i++) tick();
+assert.equal(nextFrame, undefined, 'Animation stops after settling');
+assert.deepEqual(points, home);
+motion.matches = false;
+move('mouse');
+assert.equal(nextFrame, undefined, 'Reduced motion keeps particles static');
 assert.doesNotMatch(read('ambient-background.css'), /pointer-active|--pointer-/);
 assert.match(read('ambient-background.css'), /pointer-events:none/);
 assert.match(read('ambient-background.css'), /forced-colors:active/);
-console.log('Native mouse cursor, static particles, dark-mode redraw, and no mouse effects passed.');
+console.log('Native cursor, particle motion, reduced motion, and dark-mode redraw passed.');
