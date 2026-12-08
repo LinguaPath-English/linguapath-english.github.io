@@ -1,0 +1,74 @@
+/* Shared frosted surfaces. Text colors continue to follow the page theme. */
+:root {
+  --frost-fill: #f1f4ee;
+  --frost-edge: #cdd8cf;
+  --frost-rim: #ffffffd9;
+  --frost-shadow: #24392d14;
+  --frost-icon: #243e32;
+}
+
+.dark {
+  --frost-fill: #283934;
+  --frost-edge: #526861;
+  --frost-rim: #e5fff128;
+  --frost-shadow: #00000036;
+  --frost-icon: #e0f4e9;
+}
+
+@media (prefers-color-scheme: dark) {
+  .privacy-page {
+    --frost-fill: #283934;
+    --frost-edge: #526861;
+    --frost-rim: #e5fff128;
+    --frost-shadow: #00000036;
+    --frost-icon: #e0f4e9;
+  }
+}
+
+:is(.skill-card .skill-icon, .bottom-nav .nav-item > span, .detail-icon, .node-icon, .mini-icon),
+body:not(.dark) :is(.node-icon, .mini-icon),
+.dark .skill-card .skill-icon {
+  background: var(--frost-fill);
+  border: 1px solid var(--frost-edge);
+  box-shadow: inset 0 1px 0 var(--frost-rim), 0 2px 4px var(--frost-shadow);
+  color: var(--frost-icon);
+}
+
+.bottom-nav .nav-item > span {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+.bottom-nav .nav-item.active > span,
+.dark .bottom-nav .nav-item.active > span {
+  background: color-mix(in srgb, var(--frost-fill) 83%, currentColor);
+}
+
+.skill-card .skill-icon svg,
+.bottom-nav .nav-item svg {
+  stroke-width: 1.85;
+}
+
+:is(.auth-card, .profile-popout, .practice-dialog, .edit-dialog, .review-dialog,
+    .teacher-card, .teacher-detail, .teacher-assignments, .teacher-delete-dialog,
+    .privacy-page section) {
+  border-color: var(--frost-edge);
+  box-shadow: inset 0 1px 0 var(--frost-rim), 0 7px 22px var(--frost-shadow);
+}
+
+.teacher-page .teacher-back,
+.privacy-page header > a:last-child {
+  padding: 8px 13px;
+  border: 1px solid var(--frost-edge);
+  border-radius: 12px;
+  background: var(--frost-fill);
+  box-shadow: inset 0 1px 0 var(--frost-rim);
+  color: var(--frost-icon);
+  text-decoration: none;
+}
+
+.teacher-page .teacher-back:hover,
+.privacy-page header > a:last-child:hover {
+  border-color: currentColor;
+}
