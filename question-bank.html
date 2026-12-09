@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Question bank · LinguaPath</title>
+  <link rel="stylesheet" href="style.css?v=cleanup-1">
+  <link rel="stylesheet" href="improvements.css?v=20261207-2">
+  <style>
+    .bank {max-width: 960px; margin: auto; padding: 24px 20px 56px}
+    .bank header, .bank footer {display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px}
+    .bank h1 {font: 700 36px 'Space Grotesk', sans-serif; margin: 24px 0 4px}
+    .bank a {color: #245943}
+    .bank-filters {display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 16px}
+    .bank label {display: grid; gap: 5px; font-weight: 600}
+    .bank label:first-child {flex: 1 1 220px}
+    .bank input, .bank select {font: inherit; font-size: 16px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px; min-height: 44px; width: 100%}
+    .bank article {border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 10px 0; background: var(--surface)}
+    .bank summary {cursor: pointer; min-height: 44px; overflow-wrap: anywhere}
+    .bank summary small {display: block; color: var(--muted)}
+    .bank-question {white-space: pre-wrap; overflow-wrap: anywhere}
+    .bank button:disabled {opacity: .5; cursor: default}
+  </style>
+  <script src="question-bank.js?v=1" defer></script>
+</head>
+<body class="authenticated">
+  <main class="bank">
+    <header>
+      <a class="brand" href="./"><img class="brand-mark" src="linguapath-icon.svg" alt="">LinguaPath</a>
+      <a href="https://github.com/LinguaPath-English/linguapath-english.github.io/blob/main/questions.json">Open source on GitHub</a>
+    </header>
+    <h1>Question bank</h1>
+    <p class="muted">Find exercises and check their answers.</p>
+    <form class="bank-filters" id="bank-filters" role="search">
+      <label>Search questions<input type="search" id="bank-search" placeholder="Words from a question or answer"></label>
+      <label>Skill<select id="bank-skill"><option value="">All skills</option><option>Listening</option><option>Reading</option><option>Writing</option><option>Speaking</option></select></label>
+      <label>Tier<select id="bank-tier"><option value="">All tiers</option><option>1</option><option>2</option><option>3</option></select></label>
+      <label>Exercise number<input type="number" id="bank-number" min="1" max="100" placeholder="1–100"></label>
+    </form>
+    <p id="bank-status" role="status">Loading questions…</p>
+    <button class="secondary" type="button" id="bank-retry" hidden>Retry</button>
+    <section id="bank-results" aria-label="Matching questions"></section>
+    <footer>
+      <button class="secondary" type="button" id="bank-prev" disabled>Previous</button>
+      <button class="secondary" type="button" id="bank-next" disabled>Next</button>
+    </footer>
+  </main>
+</body>
+</html>

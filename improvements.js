@@ -5,27 +5,6 @@ const originalDashboardRender = render;
 const originalPracticeOpen = openPractice;
 const originalShowSpeakingOptions = showSpeakingOptions;
 
-savePracticeSession = (active = true) => {
-  if (!P.skill) return;
-  st.practiceSession = {
-    skill: P.skill, tier: P.tier, i: P.i, selected: P.selected,
-    checked: P.checked, draft: P.draft || '', revealed: !!P.revealed,
-    spoken: !!P.spoken, active
-  };
-  save();
-};
-openPractice = (skill, resume = null) => {
-  const saved = resume || st.practiceSession;
-  originalPracticeOpen(skill, resume);
-  if (saved?.skill === skill) {
-    P.draft = saved.draft || '';
-    P.revealed = !!saved.revealed;
-    P.spoken = !!saved.spoken;
-  }
-  priorExercise = P.i;
-  draw();
-  savePracticeSession(true);
-};
 showSpeakingOptions = message => {
   if (message.startsWith('Recording is not available')) message = 'Recording is unavailable here. Say the model answer aloud and compare the sounds and stress.';
   originalShowSpeakingOptions(message);
@@ -210,8 +189,35 @@ savePracticeSession = (active = true) => {
   save();
 };
 
-openPractice = (skill, resume = null) => {
-  if (!questionsReady) { note('Loading practice questions. Try again in a moment.'); return; }
+function loadLegacyQuestionSets() {
+  const sets = new Set();
+  for (const mistake of st.mistakes || []) {
+    const key = `${mistake.skill}:${mistake.tier}`;
+    if (!Array.isArray(st.missedBySkillTier?.[key])) sets.add(key);
+  }
+  return Promise.all([...sets].map(key => questionSetForId(`${key}:1`)).filter(Boolean)
+    .map(([skill, tier]) => loadQuestionSet(skill, tier)));
+}
+window.addEventListener('lp:cloud-ready', () => {
+  const owner = session;
+  loadLegacyQuestionSets().then(() => {
+    if (owner === session) render();
+  }).catch(() => {}); // Opening practice retries any failed request.
+});
+
+let practiceRequest = 0;
+openPractice = async (skill, resume = null) => {
+  const request = ++practiceRequest;
+  const owner = session;
+  const resetId = st._resetId;
+  const sameRequest = () => request === practiceRequest && owner === session && resetId === st._resetId;
+  try {
+    await loadLegacyQuestionSets();
+  } catch {
+    if (sameRequest()) note('Could not load practice. Try again.');
+    return;
+  }
+  if (!sameRequest()) return;
   const normalTier = tierFromCorrectCount();
   const firstMissedTier = missedTierFor(skill, currentTier());
   const sessions = Object.values(practiceSessions()).filter(item => item.skill === skill);
@@ -221,27 +227,35 @@ openPractice = (skill, resume = null) => {
   const tier = firstMissedTier || (keep ? saved.tier : currentTier());
   const reviewOnly = !!firstMissedTier && firstMissedTier < normalTier &&
     !(keep && saved.tier === firstMissedTier);
-  const session = keep && saved.tier === tier ? saved : { skill, tier, i: 0, active: true };
-  originalPracticeOpen(skill, { ...session, skill, tier, active: true });
+  const savedAttempt = keep && saved.tier === tier ? saved : { skill, tier, i: 0, active: true };
+  if (!Q.some(q => q.s === skill && q.t === tier)) note('Loading practice questions…');
+  try {
+    await loadQuestionSet(skill, tier);
+  } catch {
+    if (sameRequest()) note('Could not load these questions. Try again.');
+    return;
+  }
+  if (!sameRequest() || document.querySelector('#review-dialog').open) return;
+  originalPracticeOpen(skill, { ...savedAttempt, skill, tier, active: true });
   const base = queueFor(skill, tier);
   const byId = new Map(base.map(q => [idForQuestion(q), q]));
-  const phase = reviewOnly || session.phase === 'review' ? 'review' : 'base';
+  const phase = reviewOnly || savedAttempt.phase === 'review' ? 'review' : 'base';
   if (phase === 'review') {
     for (const q of base) byId.set(idForQuestion(q), q);
     P.queue = reviewOnly ? missedList(skill, tier).map(id => byId.get(id)).filter(Boolean)
-      : (session.queueIds || []).map(id => byId.get(id)).filter(Boolean);
+      : (savedAttempt.queueIds || []).map(id => byId.get(id)).filter(Boolean);
     if (!P.queue.length) P.queue = [...base, ...missedList(skill, tier).map(id => byId.get(id)).filter(Boolean)];
   } else P.queue = base;
   P.baseLength = reviewOnly ? 0 : base.length;
   P.phase = phase;
-  P.i = Math.min(Math.max(0, Number(session.i) || 0), P.queue.length - 1);
-  P.queue[P.i] = savedQuestionForSession(P.queue[P.i], session);
-  P.selected = session.selected || '';
-  P.checked = !!session.checked;
+  P.i = Math.min(Math.max(0, Number(savedAttempt.i) || 0), P.queue.length - 1);
+  P.queue[P.i] = savedQuestionForSession(P.queue[P.i], savedAttempt);
+  P.selected = savedAttempt.selected || '';
+  P.checked = !!savedAttempt.checked;
   if (!P.checked && !P.queue[P.i].o.includes(P.selected)) P.selected = '';
-  P.draft = session.draft || '';
-  P.revealed = !!session.revealed;
-  P.spoken = !!session.spoken;
+  P.draft = savedAttempt.draft || '';
+  P.revealed = !!savedAttempt.revealed;
+  P.spoken = !!savedAttempt.spoken;
   priorExercise = P.i;
   draw();
   savePracticeSession(true);

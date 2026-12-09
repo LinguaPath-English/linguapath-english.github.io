@@ -82,7 +82,7 @@
     if (saved) {
       const tier = missedTierFor(saved.skill, currentTier()) || saved.tier;
       const review = tier === saved.tier ? saved.phase === 'review' : tier < tierFromCorrectCount();
-      const count = queueFor(saved.skill, tier).length;
+      const count = 100;
       const exercise = tier === saved.tier ? Math.max(0, Number(saved.i) || 0) + 1 : 1;
       const position = count ? `Exercise ${Math.min(exercise, count)} of ${count}` : `Exercise ${exercise}`;
       resumeHint.textContent = `Tier ${tier} · ${review ? 'Missed questions' : position}`;
@@ -95,7 +95,6 @@
     $('#theme-toggle').setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
     $('#profile-menu-toggle').textContent = st.profile.emoji || '🌱';
   };
-  window.addEventListener('lp:questions-ready', () => render());
   new MutationObserver(() => {
     const dark = document.body.classList.contains('dark');
     $('#theme-switch').setAttribute('aria-checked', String(dark));

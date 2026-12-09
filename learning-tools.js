@@ -46,7 +46,7 @@ if (typeof document !== 'undefined' && document.querySelector('#review-dialog'))
   const previousRender = render;
   render = () => {
     previousRender();
-    const due = dueReviews(st).filter(id => Q.some(q => q.id === id));
+    const due = dueReviews(st).filter(questionSetForId);
     $('#review-count').textContent = due.length ? `${due.length} question${due.length === 1 ? '' : 's'} ready to revisit` : 'Build lasting recall';
     const future = Object.values(st.learningReview || {}).filter(item => !item.needsCorrection && item.dueAt > Date.now()).sort((a,b) => a.dueAt - b.dueAt)[0];
     $('#review-description').textContent = due.length ? 'A short check of questions you previously found difficult. No extra tier points.'
@@ -93,11 +93,27 @@ if (typeof document !== 'undefined' && document.querySelector('#review-dialog'))
     $('#review-check').textContent = !checked ? 'Check answer' : index === queue.length - 1 ? 'Finish review' : 'Next review';
     $('#review-check').disabled = !selected;
   }
-  $('#start-review').addEventListener('click', () => {
-    queue = dueReviews(st).map(id => Q.find(q => q.id === id)).filter(Boolean).slice(0, 10);
-    if (!queue.length) return;
-    owner = session; index = 0; selected = ''; checked = false;
-    drawReview(); dialog.showModal(); document.body.classList.add('recall-open'); $('#review-heading').focus();
+  const startReview = $('#start-review');
+  startReview.addEventListener('click', async () => {
+    const requestedBy = session;
+    const resetId = st._resetId;
+    const ids = dueReviews(st).filter(questionSetForId).slice(0, 10);
+    if (!ids.length || startReview.getAttribute('aria-busy') === 'true') return;
+    startReview.setAttribute('aria-busy', 'true');
+    startReview.textContent = 'Loading questions…';
+    try {
+      await Promise.all(ids.map(id => loadQuestionSet(...questionSetForId(id))));
+      if (session !== requestedBy || st._resetId !== resetId || modal.classList.contains('open')) return;
+      queue = ids.map(id => Q.find(q => q.id === id)).filter(Boolean);
+      if (!queue.length) return;
+      owner = session; index = 0; selected = ''; checked = false;
+      drawReview(); dialog.showModal(); document.body.classList.add('recall-open'); $('#review-heading').focus();
+    } catch {
+      if (session === requestedBy) note('Could not load review questions. Try again.');
+    } finally {
+      startReview.removeAttribute('aria-busy');
+      startReview.textContent = 'Review now';
+    }
   });
   $('#review-check').addEventListener('click', () => {
     if (owner !== session || !selected) { dialog.close(); return; }
@@ -123,7 +139,6 @@ if (typeof document !== 'undefined' && document.querySelector('#review-dialog'))
   });
   // Native dialog supplies focus containment, Escape, and an inert page behind it.
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
-  window.addEventListener('lp:questions-ready', () => render());
   setInterval(() => { if (!dialog.open) render(); }, 60000);
   render();
 })();

@@ -83,3 +83,14 @@ The live site is served from the repository’s `main` branch. To publish change
 - `supabase.sql` — progress table and row-level security policies
 - `teacher-delete.sql` — teacher-only progress access and account removal functions; run this in the SQL Editor after `supabase.sql`
 - `teacher.html`, `teacher.js`, `teacher.css`, `teacher-upgrades.css` — protected teacher progress dashboard
+
+
+### Question bank
+
+Browse questions at [question-bank.html](https://linguapath-english.github.io/question-bank.html),
+or open **Browse question bank** on the teacher page.
+
+Edit `questions.json` as the source of truth. Then run `node scripts/split-questions.cjs`
+and commit the generated `question-sets/` files with it. Run
+`node scripts/split-questions.cjs --check` to check that the files match.
+Keep the skill, tier, and number of existing questions stable so saved progress can find them.
