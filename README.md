@@ -88,7 +88,7 @@ The live site is served from the repository’s `main` branch. To publish change
 ### Question bank
 
 Browse questions at [question-bank.html](https://linguapath-english.github.io/question-bank.html),
-or open **Browse question bank** on the teacher page.
+or open **Question bank** at the top of the teacher dashboard.
 
 Edit `questions.json` as the source of truth. Then run `node scripts/split-questions.cjs`
 and commit the generated `question-sets/` files with it. Run

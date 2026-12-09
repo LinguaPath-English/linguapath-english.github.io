@@ -19,3 +19,27 @@ body.teacher-page{overflow:auto}
 .teacher-danger{padding:12px 16px;border-radius:12px;background:#9d4942;color:#fff;font-weight:700}
 .teacher-danger:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:760px){.teacher-summary{grid-template-columns:1fr 1fr}.teacher-stat:last-child{grid-column:auto}.teacher-tools{align-items:stretch;flex-direction:column}.teacher-tools input{width:100%}}
+
+.teacher-bank-shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--frost-edge, var(--line));
+  border-radius: 14px;
+  background: var(--frost-fill, var(--surface));
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.teacher-bank-shortcut:hover {
+  border-color: currentColor;
+}
+
+.teacher-bank-shortcut small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+}
