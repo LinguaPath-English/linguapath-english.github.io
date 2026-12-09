@@ -146,19 +146,6 @@ checkButton.addEventListener('click', () => {
   }, 0);
 });
 
-render = () => {
-  originalDashboardRender();
-  const count = Math.max(0, Number(st.today) || 0);
-  const goalCount = Math.min(10, count);
-  const extra = count - goalCount;
-  const accent = document.querySelector('.momentum .accent-text');
-  if (accent) accent.textContent = extra ? `Daily goal complete · ${extra} extra exercise${extra === 1 ? '' : 's'}` : `${goalCount} of 10 exercises answered today`;
-  document.querySelector('#momentum-today').textContent = `${goalCount} / 10`;
-  document.querySelector('#momentum-extra').textContent = extra ? `${extra} extra exercise${extra === 1 ? '' : 's'} today` : 'Exercises answered';
-  document.querySelectorAll('#daily-dots span').forEach((dot, i) => dot.classList.toggle('done', i < goalCount));
-};
-render();
-
 function missedList(skill, tier) {
   if (!st.missedBySkillTier || typeof st.missedBySkillTier !== 'object' || Array.isArray(st.missedBySkillTier)) st.missedBySkillTier = {};
   const key = `${skill}:${tier}`;
@@ -322,9 +309,16 @@ checkButton.addEventListener('click', event => {
   savePracticeSession(true);
 }, true);
 
-const renderWithRetryGate = render;
 render = () => {
-  renderWithRetryGate();
+  originalDashboardRender();
+  const count = Math.max(0, Number(st.today) || 0);
+  const goalCount = Math.min(10, count);
+  const extra = count - goalCount;
+  const accent = document.querySelector('.momentum .accent-text');
+  if (accent) accent.textContent = extra ? `Daily goal complete · ${extra} extra exercise${extra === 1 ? '' : 's'}` : `${goalCount} of 10 exercises answered today`;
+  document.querySelector('#momentum-today').textContent = `${goalCount} / 10`;
+  document.querySelector('#momentum-extra').textContent = extra ? `${extra} extra exercise${extra === 1 ? '' : 's'} today` : 'Exercises answered';
+  document.querySelectorAll('#daily-dots span').forEach((dot, i) => dot.classList.toggle('done', i < goalCount));
   const tier = currentTier(), pending = skills.reduce((sum, [skill]) => sum + missedList(skill, tier).length, 0);
   const left = Math.max(0, 100 - st.correctByTier[tier - 1]);
   const next = document.querySelector('#momentum-next');
