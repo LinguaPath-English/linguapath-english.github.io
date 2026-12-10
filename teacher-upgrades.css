@@ -76,3 +76,28 @@ body.teacher-page{overflow:auto}
 button.teacher-stat { width: 100%; text-align: left; }
 button.teacher-stat .eyebrow { display: block; }
 button.teacher-stat[aria-pressed="true"] { outline: 2px solid var(--deep); outline-offset: -2px; }
+
+.teacher-group-tools {
+  margin: 16px 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.teacher-group-tools h2 { margin: 0 0 12px; font-size: 1.1rem; }
+.teacher-group-tools [hidden] { display: none !important; }
+.teacher-group-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.teacher-group-tools label { display: block; min-width: 0; font-size: .875rem; font-weight: 700; }
+.teacher-group-tools input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.teacher-group-tools .teacher-data-note { margin: 10px 0 0; }
+#teacher-group-status:empty { margin: 0; }

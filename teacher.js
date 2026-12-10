@@ -10,6 +10,7 @@ let teacherQuestions = [];
 let selectedStudent = null;
 let studentDetailId = null, teacherAssignments = [];
 let groupId = new URLSearchParams(location.search).get('group'), groups = [], adminAccess = false;
+let groupControls = { enabled: false, groups: {} };
 let rosterFilter = 'all';
 let rosterRequest = 0;
 const $ = selector => document.querySelector(selector);
@@ -135,7 +136,9 @@ function renderAssignments(){
 }
 
 async function loadGroups() {
-  const [response, role] = await Promise.all([teacherRpc('teacher_groups'), teacherRpc('site_is_admin')]);
+  const [response, role, controls] = await Promise.all([
+    teacherRpc('teacher_groups'), teacherRpc('site_is_admin'), teacherRpc('teacher_group_controls'),
+  ]);
   if (!response.ok) throw Error('This account does not have teacher access, or the groups setup is pending.');
   groups = await response.json();
   adminAccess = role.ok && await role.json() === true;
@@ -145,7 +148,99 @@ async function loadGroups() {
   if (!groups.some(group => group.id === groupId)) groupId = groups[0]?.id ?? null;
   select.value = groupId || '';
   select.disabled = !groups.length;
+  groupControls = controls.ok ? await controls.json() : { enabled: false, groups: {} };
+  renderGroupControls();
 }
+
+function renderGroupControls() {
+  const canCreate = groupControls.enabled && !Object.keys(groupControls.groups).length;
+  const ownsGroup = Object.hasOwn(groupControls.groups, groupId);
+  $('#teacher-group-tools').hidden = !canCreate && !ownsGroup;
+  $('#teacher-create-group').hidden = !canCreate;
+  $('#teacher-owned-group').hidden = !ownsGroup;
+  $('#teacher-disable-join').hidden = !groupControls.groups[groupId];
+  $('#teacher-join-url-label').hidden = true;
+  $('#teacher-join-url').value = '';
+  $('#teacher-group-status').textContent = '';
+}
+
+let groupActionPending = false;
+async function groupAction(action, nextFocus) {
+  if (groupActionPending) return;
+  groupActionPending = true;
+  const select = $('#teacher-group');
+  const controls = [...$('#teacher-group-tools').querySelectorAll('button'), select, $('#teacher-refresh')];
+  const disabled = controls.map(control => control.disabled);
+  controls.forEach(control => { control.disabled = true; });
+  const status = $('#teacher-group-status');
+  status.textContent = 'Working…';
+  try {
+    status.textContent = await action();
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    controls.forEach((control, index) => { control.disabled = disabled[index]; });
+    select.disabled = !groups.length;
+    groupActionPending = false;
+  }
+  if (nextFocus && !$(nextFocus).closest('[hidden]')) $(nextFocus).focus();
+}
+
+async function groupRpc(name, body) {
+  const response = await teacherRpc(name, body);
+  const result = await response.json().catch(() => null);
+  if (!response.ok) throw Error(result?.message || 'Could not update the group. Try again.');
+  return result;
+}
+
+$('#teacher-create-group').addEventListener('submit', event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  groupAction(async () => {
+    groupId = await groupRpc('teacher_create_group', { group_name: form.elements.groupName.value });
+    form.reset();
+    await loadGroups();
+    await loadStudents();
+    return 'Group created. Copy the join link to invite students.';
+  }, '#teacher-copy-join');
+});
+
+$('#teacher-copy-join').addEventListener('click', () => groupAction(async () => {
+  const code = await groupRpc('teacher_group_join_link', { target_group: groupId, link_action: 'get' });
+  groupControls.groups[groupId] = true;
+  renderGroupControls();
+  const link = new URL('./', location.href);
+  link.searchParams.set('join', code);
+  const field = $('#teacher-join-url');
+  field.value = link.href;
+  $('#teacher-join-url-label').hidden = false;
+  try {
+    await navigator.clipboard.writeText(link.href);
+    return 'Join link copied.';
+  } catch {
+    field.select();
+    return 'Select and copy the join link.';
+  }
+}));
+
+$('#teacher-disable-join').addEventListener('click', () => groupAction(async () => {
+  await groupRpc('teacher_group_join_link', { target_group: groupId, link_action: 'disable' });
+  groupControls.groups[groupId] = false;
+  renderGroupControls();
+  return 'Join link disabled. Copy join link to create a new one.';
+}, '#teacher-copy-join'));
+
+$('#teacher-close-group').addEventListener('click', () => {
+  const group = groups.find(item => item.id === groupId);
+  if (!group || !confirm('Delete “' + group.name + '”? Its students will become unassigned and keep their accounts and progress. Its assignments and join link will close.')) return;
+  groupAction(async () => {
+    await groupRpc('teacher_close_group', { target_group: group.id });
+    groupId = null;
+    await loadGroups();
+    await loadStudents();
+    return 'Group deleted. You can create a new group.';
+  }, '#teacher-create-group input');
+});
 
 async function loadStudents() {
   const request = ++rosterRequest;
@@ -228,6 +323,7 @@ $('#teacher-login').addEventListener('submit', async event => {
 });
 $('#teacher-group').addEventListener('change', event => {
   groupId = event.target.value;
+  renderGroupControls();
   $('#assignment-message').textContent = '';
   loadStudents();
 });
@@ -235,6 +331,8 @@ $('#teacher-refresh').addEventListener('click', async () => {
   try { await loadGroups(); await loadStudents(); }
   catch (error) {
     groups = []; groupId = null;
+    groupControls = { enabled: false, groups: {} };
+    renderGroupControls();
     await loadStudents();
     showMessage(error.message);
   }

@@ -47,6 +47,7 @@ if(typeof document!=='undefined'&&document.querySelector('#check-answer'))(()=>{
   const previousRender=render;render=()=>{previousRender();display()};
   panel.addEventListener('click',event=>{if(event.target.closest('[data-assignment-refresh]'))refresh()});
   window.addEventListener('lp:cloud-ready',refresh);
+  window.addEventListener('lp:group-joined',refresh);
   window.addEventListener('focus',()=>{if(window.__lpCloudUser&&!document.querySelector('#practice-modal').classList.contains('open'))refresh()});
   window.addEventListener('lp:cloud-signed-out',()=>{assignments=[];message='';panel.hidden=true});
   if(window.lpCloudReady)refresh();

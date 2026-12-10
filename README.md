@@ -106,6 +106,13 @@ Keep the skill, tier, and number of existing questions stable so saved progress 
 - The teacher dashboard scopes reports, CSVs, and assignments to the selected
   group. Only admins can delete student accounts.
 
+- Teachers can create one active group from their dashboard, copy its student
+  join link, and disable the link to replace it. Students sign in and confirm
+  before joining. Existing group members ask for a transfer.
+- Deleting a group closes it and releases its roster. Student accounts and
+  saved progress stay available, and the teacher can create another group.
+- Apply `teacher-group-links.sql` to Supabase after `groups.sql` to enable these controls.
+
 #### Release checklist
 
 1. Test the migration and invite flow in a disposable Supabase project first.

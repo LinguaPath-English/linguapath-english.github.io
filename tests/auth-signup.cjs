@@ -5,14 +5,14 @@ const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '..', 'supabase-auth.js'), 'utf8');
 const handler = source.slice(source.indexOf("authForm.addEventListener('submit'"), source.indexOf("authToggle.addEventListener('click'"));
 
-async function check(ok, result) {
+async function check(ok, result, invitePath) {
   const fields = Object.fromEntries(['auth-username', 'auth-password', 'auth-confirm-password', 'auth-error', 'forgot-password', 'auth-title', 'auth-subtitle'].map(id => [id, { value: '', textContent: '', hidden: false }]));
   fields['auth-username'].value = 'learner@example.com';
   fields['auth-password'].value = fields['auth-confirm-password'].value = 'test-only-password';
   let submit, loaded = false;
-  const context = { recoveryToken: '', loginMode: false, document: { querySelector: selector => fields[selector.slice(1)] },
+  const context = { window: { lpGroupSignupPath: invitePath ? () => invitePath : undefined }, recoveryToken: '', loginMode: false, document: { querySelector: selector => fields[selector.slice(1)] },
     authForm: { addEventListener: (_, fn) => { submit = fn; } },
-    authRequest: async (route) => { assert.equal(route, 'signup'); return { ok, json: async () => result }; },
+    authRequest: async (route) => { assert.equal(route, invitePath || 'signup'); return { ok, json: async () => result }; },
     setAuthMode: login => { context.loginMode = login; fields['auth-error'].textContent = ''; },
     localStorage: { setItem() {} }, CLOUD_SESSION_KEY: 'test', cloudSession: null,
     loadCloudUser: async () => { loaded = true; }, Date };
@@ -31,6 +31,8 @@ async function check(ok, result) {
   assert.equal(success.fields['auth-username'].value, 'learner@example.com');
   assert.equal(success.fields['auth-error'].textContent, '');
   assert.equal(success.loaded, false);
+  const invite = await check(true, { user: { id: 'test' } }, 'signup?redirect_to=https%3A%2F%2Fexample.test%2F%3Fjoin%3Dcode');
+  assert.equal(invite.fields['auth-title'].textContent, 'Check your email');
   const failure = await check(false, { message: 'Email rate limit exceeded' });
   assert.equal(failure.context.loginMode, false);
   assert.equal(failure.fields['auth-error'].textContent, 'Email rate limit exceeded');

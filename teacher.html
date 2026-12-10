@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="style.css?v=cleanup-1" />
   <link rel="stylesheet" href="improvements.css?v=20261013-1" />
   <link rel="stylesheet" href="teacher.css?v=20261003-1" />
-  <link rel="stylesheet" href="teacher-upgrades.css?v=groups-2" />
+  <link rel="stylesheet" href="teacher-upgrades.css?v=group-links-1" />
   <link rel="stylesheet" href="writing.css?v=20261006-3" />
   <link rel="stylesheet" href="classroom.css?v=20261018-2" />
   <link rel="stylesheet" href="frosted-glass.css?v=20261207-1" />
@@ -23,6 +23,23 @@
         <label>Group <select id="teacher-group"></select></label>
         <a id="teacher-admin-link" href="admin.html" hidden>Open admin dashboard</a>
       </div>
+      <section class="teacher-group-tools" id="teacher-group-tools" hidden aria-labelledby="teacher-group-heading">
+        <h2 id="teacher-group-heading">Manage your group</h2>
+        <form class="teacher-group-actions" id="teacher-create-group" hidden>
+          <label>Group name<input name="groupName" maxlength="80" required></label>
+          <button class="primary" type="submit">Create group</button>
+        </form>
+        <div id="teacher-owned-group" hidden>
+          <div class="teacher-group-actions">
+            <button class="secondary" id="teacher-copy-join" type="button">Copy join link</button>
+            <button class="secondary" id="teacher-disable-join" type="button" hidden>Disable join link</button>
+            <button class="text-button" id="teacher-close-group" type="button">Delete group</button>
+          </div>
+          <p class="teacher-data-note">Students sign in and confirm before joining your group.</p>
+          <label id="teacher-join-url-label" hidden>Student join link<input id="teacher-join-url" type="url" readonly></label>
+        </div>
+        <p class="teacher-data-note" id="teacher-group-status" role="status"></p>
+      </section>
       <a class="teacher-bank-shortcut" href="question-bank.html">
         <span><strong>Question bank</strong><small>Search exercises by skill, tier, or number.</small></span>
         <span aria-hidden="true">→</span>
@@ -44,6 +61,6 @@
   <dialog id="teacher-delete-dialog" class="teacher-delete-dialog" aria-labelledby="teacher-delete-title"><h2 id="teacher-delete-title">Delete student account?</h2><p id="teacher-delete-description"></p><p>This permanently deletes the login and all saved practice. It cannot be undone.</p><label for="teacher-delete-confirm">Type the student’s email to confirm<input id="teacher-delete-confirm" type="email" autocomplete="off" /></label><p id="teacher-delete-error" class="teacher-error" role="alert"></p><div class="teacher-dialog-actions"><button id="teacher-delete-cancel" class="secondary" type="button">Cancel</button><button id="teacher-delete-submit" class="teacher-danger" type="button" disabled>Delete account</button></div></dialog>
   <script src="learning-tools.js?v=20261013-1"></script>
   <script src="classroom.js?v=20261018-1"></script>
-  <script src="teacher.js?v=groups-2"></script>
+  <script src="teacher.js?v=group-links-1"></script>
 </body>
 </html>
