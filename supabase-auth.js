@@ -15,6 +15,10 @@ const captureProgress = state => {
 };
 const authHeaders=token=>({apikey:SUPABASE_KEY,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})});
 const authRequest=(path,options={})=>fetch(SUPABASE_URL+'/auth/v1/'+path,{...options,headers:{...authHeaders(),...(options.headers||{})}});
+function authEmailPath(action) {
+  const redirect = window.lpGroupAuthRedirect;
+  return redirect ? action + '?redirect_to=' + encodeURIComponent(redirect) : action;
+}
 let recoveryToken='';
 const recoveryParams=new URLSearchParams(location.hash.replace(/^#/,''));
 if(recoveryParams.get('type')==='recovery')recoveryToken=recoveryParams.get('access_token')||'';
@@ -27,6 +31,7 @@ const setRecoveryMode=enabled=>{
   document.querySelector('#auth-subtitle').textContent=enabled?'Use a new password for your LinguaPath account.':loginMode?'Log in to continue your saved practice.':'Save your practice and pick up where you left off.';
   document.querySelector('#auth-submit').textContent=enabled?'Save new password':loginMode?'Log in':'Create account';
   document.querySelector('#forgot-password').hidden=enabled||!loginMode;
+  document.querySelector('#resend-confirmation').hidden=enabled;
   document.querySelector('#auth-toggle').hidden=enabled;
 };
 
@@ -187,7 +192,7 @@ authForm.addEventListener('submit',async e=>{
   }
   const email=document.querySelector('#auth-username').value.trim().toLowerCase(),password=document.querySelector('#auth-password').value;document.querySelector('#auth-error').textContent='';
   if (!loginMode && password !== document.querySelector('#auth-confirm-password').value) { document.querySelector('#auth-error').textContent='Passwords must match.'; return; }
-  const response=loginMode?await authRequest('token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})}):await authRequest(window.lpGroupSignupPath?.() || 'signup',{method:'POST',body:JSON.stringify({email,password})});
+  const response=loginMode?await authRequest('token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})}):await authRequest(authEmailPath('signup'),{method:'POST',body:JSON.stringify({email,password})});
   const result=await response.json();
   if(!response.ok){document.querySelector('#auth-error').textContent=result.error_description||result.msg||result.message||'Unable to access your account.';return}
   if(result.access_token){cloudSession={...result,expires_at:result.expires_at||Math.floor(Date.now()/1000)+result.expires_in};localStorage.setItem(CLOUD_SESSION_KEY,JSON.stringify(cloudSession));await loadCloudUser(result.user)}else {
@@ -196,10 +201,37 @@ authForm.addEventListener('submit',async e=>{
     document.querySelector('#auth-confirm-password').value='';
     document.querySelector('#forgot-password').hidden=false;
     document.querySelector('#auth-title').textContent='Check your email';
-    document.querySelector('#auth-subtitle').textContent='Open the confirmation email from LinguaPath and click the confirmation link. Then return here and log in. If you do not see it, check your spam or junk folder.';
+    document.querySelector('#auth-subtitle').textContent='If your account needs confirmation, open the LinguaPath email and click the confirmation link. Then return here and log in. Check spam or junk if you don’t see it.';
   }
 },true);
 authToggle.addEventListener('click',()=>setTimeout(()=>document.querySelector('#forgot-password').hidden=!loginMode,0));
+const resendConfirmation = document.querySelector('#resend-confirmation');
+resendConfirmation.hidden = false;
+resendConfirmation.addEventListener('click', async () => {
+  const emailField = document.querySelector('#auth-username');
+  const feedback = document.querySelector('#auth-error');
+  if (!emailField.reportValidity()) return;
+  const email = emailField.value.trim().toLowerCase();
+  resendConfirmation.disabled = true;
+  feedback.textContent = 'Requesting a confirmation email…';
+  try {
+    const response = await authRequest(authEmailPath('resend'), {
+      method: 'POST',
+      body: JSON.stringify({ type: 'signup', email }),
+    });
+    if (response.status === 429) {
+      feedback.textContent = 'Please wait a minute before requesting another email.';
+    } else if (!response.ok) {
+      feedback.textContent = 'Could not request a confirmation email. Try again shortly.';
+    } else {
+      feedback.textContent = 'If this account needs confirmation, check your inbox and spam folder. If you’ve already confirmed, you can log in.';
+    }
+  } catch {
+    feedback.textContent = 'Could not connect. Check your connection and try again.';
+  } finally {
+    resendConfirmation.disabled = false;
+  }
+});
 document.querySelector('#forgot-password').addEventListener('click',async()=>{
   const email=document.querySelector('#auth-username').value.trim().toLowerCase();
   if(!email){document.querySelector('#auth-error').textContent='Enter your account email first.';document.querySelector('#auth-username').focus();return}

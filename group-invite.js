@@ -13,7 +13,7 @@
   if (validCode) {
     const returnUrl = new URL('./', location.href);
     returnUrl.searchParams.set('join', code);
-    window.lpGroupSignupPath = () => 'signup?redirect_to=' + encodeURIComponent(returnUrl.href);
+    window.lpGroupAuthRedirect = returnUrl.href;
     const note = document.createElement('p');
     note.className = 'muted';
     note.textContent = 'Sign in or create an account to accept your group invitation.';
@@ -63,7 +63,7 @@
   closeButton.onclick = () => dialog.close();
   dialog.addEventListener('close', () => {
     dismissed = true;
-    delete window.lpGroupSignupPath;
+    delete window.lpGroupAuthRedirect;
     const url = new URL(location.href);
     url.searchParams.delete('join');
     history.replaceState(history.state, '', url);
