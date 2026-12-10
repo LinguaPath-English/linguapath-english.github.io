@@ -159,8 +159,9 @@ function renderGroupControls() {
   $('#teacher-create-group').hidden = !canCreate;
   $('#teacher-owned-group').hidden = !ownsGroup;
   $('#teacher-disable-join').hidden = !groupControls.groups[groupId];
-  $('#teacher-join-url-label').hidden = true;
-  $('#teacher-join-url').value = '';
+  $('#teacher-join-qr').hidden = true;
+  $('#teacher-join-qr-image').removeAttribute('src');
+  $('#teacher-show-qr').setAttribute('aria-expanded', 'false');
   $('#teacher-group-status').textContent = '';
 }
 
@@ -201,34 +202,35 @@ $('#teacher-create-group').addEventListener('submit', event => {
     form.reset();
     await loadGroups();
     await loadStudents();
-    return 'Group created. Copy the join link to invite students.';
-  }, '#teacher-copy-join');
+    return 'Group created. Show the QR code to invite students.';
+  }, '#teacher-show-qr');
 });
 
-$('#teacher-copy-join').addEventListener('click', () => groupAction(async () => {
+$('#teacher-show-qr').addEventListener('click', () => groupAction(async () => {
   const code = await groupRpc('teacher_group_join_link', { target_group: groupId, link_action: 'get' });
   groupControls.groups[groupId] = true;
   renderGroupControls();
   const link = new URL('./', location.href);
   link.searchParams.set('join', code);
-  const field = $('#teacher-join-url');
-  field.value = link.href;
-  $('#teacher-join-url-label').hidden = false;
-  try {
-    await navigator.clipboard.writeText(link.href);
-    return 'Join link copied.';
-  } catch {
-    field.select();
-    return 'Select and copy the join link.';
-  }
-}));
+  const qr = qrcode(0, 'M');
+  qr.addData(link.href);
+  qr.make();
+  const group = groups.find(item => item.id === groupId);
+  const image = $('#teacher-join-qr-image');
+  image.src = qr.createDataURL(8);
+  image.alt = 'QR code to join ' + group.name;
+  $('#teacher-join-qr-group').textContent = group.name;
+  $('#teacher-join-qr').hidden = false;
+  $('#teacher-show-qr').setAttribute('aria-expanded', 'true');
+  return 'QR code ready to scan.';
+}, '#teacher-show-qr'));
 
 $('#teacher-disable-join').addEventListener('click', () => groupAction(async () => {
   await groupRpc('teacher_group_join_link', { target_group: groupId, link_action: 'disable' });
   groupControls.groups[groupId] = false;
   renderGroupControls();
-  return 'Join link disabled. Copy join link to create a new one.';
-}, '#teacher-copy-join'));
+  return 'QR code disabled. Show a new code when you’re ready.';
+}, '#teacher-show-qr'));
 
 $('#teacher-close-group').addEventListener('click', () => {
   const group = groups.find(item => item.id === groupId);

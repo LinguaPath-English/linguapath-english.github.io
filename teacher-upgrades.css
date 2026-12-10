@@ -101,3 +101,30 @@ button.teacher-stat[aria-pressed="true"] { outline: 2px solid var(--deep); outli
 }
 .teacher-group-tools .teacher-data-note { margin: 10px 0 0; }
 #teacher-group-status:empty { margin: 0; }
+
+.teacher-join-qr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+  margin: 16px 0 0;
+}
+
+.teacher-join-qr img {
+  display: block;
+  width: min(264px, 100%);
+  height: auto;
+  aspect-ratio: 1;
+  background: white;
+  border: 1px solid var(--line);
+  image-rendering: pixelated;
+}
+
+.teacher-join-qr figcaption {
+  flex: 1 1 180px;
+}
+
+.teacher-join-qr figcaption p {
+  margin: 6px 0 0;
+  max-width: 40ch;
+}
