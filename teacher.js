@@ -8,7 +8,9 @@ let teacherSession = null;
 let studentRows = [];
 let teacherQuestions = [];
 let selectedStudent = null;
-let studentDetailId=null,teacherAssignments=[],rosterComplete=false;
+let studentDetailId = null, teacherAssignments = [];
+let groupId = null, groups = [], adminAccess = false;
+let rosterRequest = 0;
 const $ = selector => document.querySelector(selector);
 const showError = message => { $('#teacher-error').textContent = message; };
 const showMessage = message => { $('#teacher-dashboard-message').textContent = message; };
@@ -104,14 +106,14 @@ function renderStudentDetail(){
   const row=studentRows.find(r=>r.user_id===studentDetailId);panel.hidden=!row;if(!row){panel.innerHTML='';return}
   const state=row.state||{},week=weeklyPractice(state);
   const trend=week.complete?`${week.current-week.previous>=0?'+':''}${week.current-week.previous} exercises versus the previous 7 days.`:'A full 14 days of recorded history is needed for a fair week-to-week comparison.';
-  const action=row.user_id===teacherSession?.user?.id?'':`<details class="teacher-account-settings"><summary>Account settings</summary><p>Permanent removal deletes this login and saved progress. Export anything you need first.</p><button class="teacher-delete-button" type="button" data-delete-user="${escapeHtml(row.user_id)}">Delete student account</button></details>`;
+  const action=!adminAccess||row.user_id===teacherSession?.user?.id?'':`<details class="teacher-account-settings"><summary>Account settings</summary><p>Permanent removal deletes this login and saved progress. Export anything you need first.</p><button class="teacher-delete-button" type="button" data-delete-user="${escapeHtml(row.user_id)}">Delete student account</button></details>`;
   panel.innerHTML=`<div class="teacher-detail-header"><div><p class="eyebrow">Student details</p><h2 id="teacher-detail-title" tabindex="-1">${escapeHtml(state.profile?.name||row.email?.split('@')[0]||'Learner')}</h2><p>${escapeHtml(row.email||'')}</p>${studentStatus(row)}</div><button class="secondary" type="button" data-close-student>Close details</button></div><p class="teacher-data-note">Enrolled: ${escapeHtml(formatDate(row.created_at))} · Last exercise: ${escapeHtml(formatDate(state.lastActivityAt))}<br>Last progress received: ${escapeHtml(formatDate(row.updated_at))}. This is not an online/offline indicator.</p><div class="teacher-detail-grid"><section><h3>Last 7 days</h3><p>${week.current} recorded exercises · ${week.correct} correct · ${week.days} practice days</p><p class="teacher-data-note">${trend} Tracking started ${escapeHtml(formatDate(state.practiceTrackingSince))}. Older activity is not reconstructed.</p><h3>Lifetime progress</h3><p>${Number(state.exercisesCompleted)||0} exercises answered. Tier scores below count correct quiz answers, not an assessed proficiency level.</p>${skillOverview(state)}</section><section><h3>Support and review</h3>${reviewOverview(state)}${attentionOverview(state)}<h3>Class assignments</h3>${teacherAssignments.filter(a=>!a.archived).map(a=>{const p=assignmentProgress(a,state);return `<p>${escapeHtml(a.title)}: ${p.count}/${p.target} · ${p.complete?(p.onTime?'Completed':'Completed late'):p.overdue?'Past due':'In progress'}</p>`}).join('')||'<p>No active assignments.</p>'}</section></div><section><h3>Saved writing</h3>${writingOverview(state)||'<p>No writing responses saved.</p>'}</section>${action}`;
 }
 
-async function loadAssignments(){
-  const token=await teacherToken(),response=await fetch(TEACHER_URL+'/rest/v1/class_assignments?select=id,title,skill,target,created_at,due_at,archived&order=created_at.desc',{headers:{apikey:TEACHER_KEY,Authorization:`Bearer ${token}`}});
+async function loadAssignments(targetGroup){
+  const token=await teacherToken(),response=await fetch(TEACHER_URL+'/rest/v1/class_assignments?select=id,title,skill,target,created_at,due_at,archived&group_id=eq.'+encodeURIComponent(targetGroup)+'&order=created_at.desc',{headers:{apikey:TEACHER_KEY,Authorization:`Bearer ${token}`}});
   if(!response.ok)throw Error('Assignments unavailable. Check classroom migration or select Refresh.');
-  teacherAssignments=await response.json();
+  return response.json();
 }
 function renderAssignments(){
   const list=$('#teacher-assignment-list');if(!list)return;
@@ -123,30 +125,56 @@ function renderAssignments(){
   }).join(''):'<p>No active assignments. Archived assignments remain stored.</p>';
 }
 
+async function loadGroups() {
+  const [response, role] = await Promise.all([teacherRpc('teacher_groups'), teacherRpc('site_is_admin')]);
+  if (!response.ok) throw Error('This account does not have teacher access, or the groups setup is pending.');
+  groups = await response.json();
+  adminAccess = role.ok && await role.json() === true;
+  $('#teacher-admin-link').hidden = !adminAccess;
+  const select = $('#teacher-group');
+  select.replaceChildren(...groups.map(group => new Option(group.name + (group.archived_at ? ' (archived)' : ''), group.id)));
+  if (!groups.some(group => group.id === groupId)) groupId = groups[0]?.id ?? null;
+  select.value = groupId || '';
+  select.disabled = !groups.length;
+}
+
 async function loadStudents() {
+  const request = ++rosterRequest;
+  studentRows = [];
+  teacherAssignments = [];
+  studentDetailId = null;
+  renderStudents();
+  $('#assignment-create').disabled = true;
   showMessage('');
+  $('#teacher-refreshed').textContent = '';
+  const group = groups.find(item => item.id === groupId);
+  if (!group) {
+    $('#teacher-roster-note').textContent = 'No groups assigned yet.';
+    return true;
+  }
+  $('#teacher-roster-note').textContent = 'Loading ' + group.name + '…';
   try {
-    let response = await teacherRpc('teacher_roster');
-    rosterComplete=response.ok;
-    if(response.status===404)response=await teacherRpc('teacher_progress');
-    if (!response.ok) {
-      showMessage(response.status === 404 ? 'Teacher access is not set up yet. Run the teacher setup SQL in Supabase.' : response.status === 401 || response.status === 403 ? 'This account is not listed as a teacher.' : 'Could not load student progress. Try Refresh.');
-      return false;
-    }
-    studentRows = await response.json();
-    if($('#teacher-roster-note'))$('#teacher-roster-note').textContent=rosterComplete?'All student enrollments, including accounts with no saved practice.':'Limited view: only accounts with progress. Apply classroom.sql for all enrollments.';
-    if($('#teacher-refreshed'))$('#teacher-refreshed').textContent='Report refreshed '+formatDate(Date.now());
-    try{await loadAssignments();if($('#assignment-message'))$('#assignment-message').textContent=''}catch(error){teacherAssignments=[];if($('#assignment-message'))$('#assignment-message').textContent=error.message}
-    if (!teacherQuestions.length) {
-      try {
-        const questions = await fetch('questions.json');
-        if (questions.ok) teacherQuestions = (await questions.json()).filter(q => q.skill && q.prompt);
-      } catch { /* Reports remain usable if the question descriptions cannot load. */ }
-    }
+    const response = await teacherRpc('teacher_group_roster', {target_group: group.id});
+    if (!response.ok) throw Error('Could not load this group. Try Refresh.');
+    const rows = await response.json();
+    const assignments = await loadAssignments(group.id).catch(error => {
+      if (request === rosterRequest) $('#assignment-message').textContent = error.message;
+      return [];
+    });
+    if (request !== rosterRequest) return false;
+    studentRows = rows;
+    teacherAssignments = assignments;
+    $('#assignment-create').disabled = !!group.archived_at;
+    $('#teacher-roster-note').textContent = group.name + (group.archived_at ? ' · Archived' : ' · Student roster');
+    $('#teacher-refreshed').textContent = 'Report refreshed ' + formatDate(Date.now());
     renderStudents();
+    if (!teacherQuestions.length) {
+      fetch('questions.json').then(response => response.ok ? response.json() : [])
+        .then(rows => { teacherQuestions = rows; renderStudentDetail(); }).catch(() => {});
+    }
     return true;
   } catch (error) {
-    showMessage(error.message || 'Could not connect to Supabase.');
+    if (request === rosterRequest) showMessage(error.message);
     return false;
   }
 }
@@ -183,11 +211,24 @@ $('#teacher-login').addEventListener('submit', async event => {
     if (!response.ok) { showError(result.error_description || 'The teacher login could not be completed.'); return; }
     teacherSession = result;
     $('#teacher-password').value = '';
+    await loadGroups();
     if (await loadStudents()) { $('#teacher-auth').hidden = true; $('#teacher-dashboard').hidden = false; }
     else showError($('#teacher-dashboard-message').textContent);
-  } catch { showError('Could not connect to Supabase. Check your connection and try again.'); }
+  } catch (error) { showError(error.message || 'Could not connect to Supabase.'); }
 });
-$('#teacher-refresh').addEventListener('click', loadStudents);
+$('#teacher-group').addEventListener('change', event => {
+  groupId = event.target.value;
+  $('#assignment-message').textContent = '';
+  loadStudents();
+});
+$('#teacher-refresh').addEventListener('click', async () => {
+  try { await loadGroups(); await loadStudents(); }
+  catch (error) {
+    groups = []; groupId = null;
+    await loadStudents();
+    showMessage(error.message);
+  }
+});
 $('#teacher-search').addEventListener('input', renderStudents);
 $('#teacher-attention-only')?.addEventListener('change', renderStudents);
 $('#teacher-export').addEventListener('click', exportStudents);
@@ -195,7 +236,7 @@ $('#teacher-export').addEventListener('click', exportStudents);
 const deleteDialog = $('#teacher-delete-dialog');
 function openDelete(event) {
   const button = event.target.closest('[data-delete-user]');
-  if (!button) return;
+  if (!button || !adminAccess) return;
   selectedStudent = studentRows.find(row => row.user_id === button.dataset.deleteUser);
   if (!selectedStudent) return;
   $('#teacher-delete-description').textContent = `Student: ${selectedStudent.state?.profile?.name || 'Learner'} (${selectedStudent.email})`;
@@ -218,16 +259,16 @@ $('#teacher-assignment-form')?.addEventListener('submit',async event=>{
   try{
     const due=new Date($('#assignment-due').value+'T23:59:59');
     if(!Number.isFinite(+due)||+due<=Date.now())throw Error('Choose a future due date.');
-    const response=await teacherRpc('teacher_create_assignment',{assignment_title:$('#assignment-title').value.trim(),assignment_skill:$('#assignment-skill').value,assignment_target:Number($('#assignment-target').value),assignment_due:due.toISOString()});
+    const response=await teacherRpc('teacher_group_create_assignment',{target_group:groupId,assignment_title:$('#assignment-title').value.trim(),assignment_skill:$('#assignment-skill').value,assignment_target:Number($('#assignment-target').value),assignment_due:due.toISOString()});
     if(!response.ok)throw Error('Could not create the assignment. Check the fields and retry.');
-    $('#teacher-assignment-form').reset();await loadAssignments();renderAssignments();renderStudentDetail();$('#assignment-message').textContent='Assignment created for the class.';
+    $('#teacher-assignment-form').reset();await loadStudents();$('#assignment-message').textContent='Assignment created for the selected group.';
   }catch(error){$('#assignment-message').textContent=error.message}finally{button.disabled=false}
 });
 $('#teacher-assignment-list')?.addEventListener('click',async event=>{
   const button=event.target.closest('[data-archive-assignment]');if(!button)return;
   if(!confirm('Archive this assignment? It will be hidden from students, but its record is retained.'))return;
   button.disabled=true;
-  try{const response=await teacherRpc('teacher_archive_assignment',{assignment_id:button.dataset.archiveAssignment});if(!response.ok)throw Error('Could not archive the assignment.');await loadAssignments();renderAssignments();renderStudentDetail();$('#assignment-message').textContent='Assignment archived.'}catch(error){$('#assignment-message').textContent=error.message;button.disabled=false}
+  try{const response=await teacherRpc('teacher_group_archive_assignment',{assignment_id:button.dataset.archiveAssignment});if(!response.ok || await response.json() !== true)throw Error('Could not archive the assignment.');await loadStudents();$('#assignment-message').textContent='Assignment archived.'}catch(error){$('#assignment-message').textContent=error.message;button.disabled=false}
 });
 $('#teacher-delete-confirm').addEventListener('input', event => {
   $('#teacher-delete-submit').disabled = event.target.value.trim().toLowerCase() !== selectedStudent?.email?.toLowerCase();
@@ -240,7 +281,7 @@ $('#teacher-delete-submit').addEventListener('click', async () => {
   $('#teacher-delete-submit').disabled = true;
   $('#teacher-delete-error').textContent = 'Deleting account…';
   try {
-    const response = await teacherRpc('teacher_delete_student', { target_user_id: target.user_id });
+    const response = await teacherRpc('admin_delete_student', { target_user_id: target.user_id });
     if (!response.ok) {
       $('#teacher-delete-error').textContent = response.status === 404 ? 'Account removal is not set up yet. Ask the site owner to finish teacher setup.' : 'Could not delete this account. Its progress has not been changed.';
       return;

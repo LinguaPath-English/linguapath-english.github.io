@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Admin · LinguaPath</title>
+  <link rel="stylesheet" href="style.css?v=cleanup-1">
+  <link rel="stylesheet" href="improvements.css?v=20261207-2">
+  <link rel="stylesheet" href="teacher.css?v=20261003-1">
+  <link rel="stylesheet" href="teacher-upgrades.css?v=groups-1">
+  <link rel="stylesheet" href="classroom.css?v=20261018-2">
+  <script src="admin.js?v=1" defer></script>
+</head>
+<body class="teacher-page">
+<main class="teacher-shell admin-shell">
+  <header class="teacher-header">
+    <a class="brand" href="./"><img class="brand-mark" src="linguapath-icon.svg" alt="">LinguaPath</a>
+    <a class="secondary teacher-back" href="teacher.html">Teacher dashboard</a>
+  </header>
+  <h1>Manage classes</h1>
+  <p role="status" id="admin-message"></p>
+  <section id="admin-login-panel" class="teacher-card">
+    <h2>Admin sign-in</h2>
+    <form method="post" id="admin-login">
+      <label>Email<input name="email" type="email" autocomplete="email" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary" type="submit">Sign in</button>
+    </form>
+  </section>
+  <div id="admin-dashboard" hidden>
+    <nav class="admin-nav" aria-label="Admin sections">
+      <a href="#staff">Teachers</a><a href="#groups">Groups</a><a href="#students">Students</a><a href="#activity">Activity</a>
+      <button class="text-button" id="admin-sign-out" type="button">Sign out</button>
+    </nav>
+    <section class="teacher-card" id="staff">
+      <h2>Teachers</h2>
+      <form class="admin-fields" id="invite-teacher">
+        <label>Teacher email<input name="email" type="email" required maxlength="254"></label>
+        <button class="primary" type="submit">Invite or grant access</button>
+      </form>
+      <div id="teacher-list"></div>
+    </section>
+    <section class="teacher-card" id="groups">
+      <h2>Groups</h2>
+      <form class="admin-fields" id="group-form">
+        <label>Group name<input name="name" required maxlength="80"></label>
+        <label>Teacher<select name="teacher" id="group-teacher"></select></label>
+        <button class="primary" id="save-group" type="submit">Create group</button>
+        <button class="secondary" id="cancel-group" type="button" hidden>Cancel edit</button>
+      </form>
+      <div id="group-list"></div>
+    </section>
+    <section class="teacher-card" id="students">
+      <h2>Students</h2>
+      <form class="admin-fields" id="move-form">
+        <label>Student<select name="student" id="move-student" required></select></label>
+        <label>Group<select name="group" id="move-group"></select></label>
+        <button class="primary" type="submit">Save group membership</button>
+      </form>
+      <label class="admin-filter">Filter by email<input type="search" id="student-filter"></label>
+      <div id="student-list"></div>
+    </section>
+    <section class="teacher-card" id="activity">
+      <h2>Recent activity</h2>
+      <ol id="activity-list"></ol>
+    </section>
+  </div>
+</main>
+</body>
+</html>

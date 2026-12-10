@@ -94,3 +94,36 @@ Edit `questions.json` as the source of truth. Then run `node scripts/split-quest
 and commit the generated `question-sets/` files with it. Run
 `node scripts/split-questions.cjs --check` to check that the files match.
 Keep the skill, tier, and number of existing questions stable so saved progress can find them.
+
+### Admin and teacher groups
+
+- `admin.html` is the owner dashboard. It includes teacher invitations, group
+  assignment and archiving, student moves, and recent activity.
+- Each active group has one assigned teacher. A teacher may have several groups.
+  A student has one group membership at a time. Moving a student leaves their
+  account and progress intact. Archived groups remain available to the admin.
+- The teacher dashboard scopes reports, CSVs, and assignments to the selected
+  group. Only admins can delete student accounts.
+
+#### Release checklist
+
+1. Test the migration and invite flow in a disposable Supabase project first.
+   Apply the existing schema and classroom migrations, then `groups.sql`.
+   The migration requires the existing owner account identified in the SQL.
+2. Deploy the `invite-teacher` Supabase Edge Function. Add
+   `https://linguapath-english.github.io/teacher-setup.html` to the project's
+   allowed Auth redirects and test invitation delivery and password setup.
+   The function uses the project service role key from its server environment.
+3. Plan a short cutover for the teacher dashboard. `groups.sql` revokes the
+   old shared roster endpoints and changes assignment visibility immediately.
+   Publish the new frontend and apply the SQL and cutover in the same window.
+   Do not reapply `classroom.sql` or `teacher-delete.sql` after enabling groups.
+4. Before running `groups-cutover.sql`, review the existing class roster and
+   assignments. The script adds existing students to **Original class**, and
+   keeps existing assignments unassigned by default. Set `adopt_assignments`
+   to true only if those assignments should all go to that class. Compare the
+   returned membership and progress counts against the original roster.
+5. Verify teacher isolation, one student move, and assignment visibility with
+   two test groups before adding real teacher accounts. To rerun the SQL
+   isolation test, use `tests/group-isolation.sql` in a disposable database
+   initialized with the owner UUID used by that test.

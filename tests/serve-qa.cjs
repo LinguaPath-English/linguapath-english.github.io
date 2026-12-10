@@ -48,6 +48,23 @@ if(!localStorage.getItem('achievement-qa-seeded')){
 </script>`;
 http.createServer((request, response) => {
   const url = new URL(request.url, 'http://127.0.0.1');
+  if (url.pathname === '/qa-admin') {
+    const mock = `<script>
+      const fixtureOverview={teachers:[{user_id:'owner',email:'owner@example.test',active:true,confirmed:true}],groups:[],students:[{id:'student',email:'student@example.test',group_id:null}],activity:[]};
+      window.fetch=async (url,options)=>{
+        const body=JSON.parse(options.body);
+        let result;
+        if(url.includes('/auth/'))result={access_token:'mock',expires_at:Date.now()/1000+3600,user:{id:'owner'}};
+        else if(url.endsWith('/admin_group_overview'))result=fixtureOverview;
+        else if(url.endsWith('/admin_save_group')){fixtureOverview.groups.push({id:'group-1',name:body.group_name,teacher_id:body.assigned_teacher});result='group-1'}
+        else if(url.endsWith('/admin_move_student'))fixtureOverview.students[0].group_id=body.target_group;
+        return {ok:true,json:async()=>result};
+      };
+    </script>`;
+    response.setHeader('Content-Type','text/html');
+    response.end(fs.readFileSync(path.join(root,'admin.html'),'utf8').replace('</head>',mock+'</head>'));
+    return;
+  }
   if (url.pathname === '/qa' || url.pathname === '/qa-teacher' || url.pathname === '/qa-achievements') {
     const teacher = url.pathname === '/qa-teacher';
     let html = fs.readFileSync(path.join(root, teacher ? 'teacher.html' : 'index.html'), 'utf8');

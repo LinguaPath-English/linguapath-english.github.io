@@ -42,13 +42,13 @@ async function testSync() {
 }
 
 async function testTeacher() {
-  const selectors = ['#teacher-error', '#teacher-dashboard-message', '#teacher-search', '#teacher-rows', '#teacher-empty', '#teacher-filter-empty', '#teacher-export', '#teacher-summary', '#teacher-login', '#teacher-email', '#teacher-password', '#teacher-auth', '#teacher-dashboard', '#teacher-refresh', '#teacher-delete-dialog', '#teacher-delete-description', '#teacher-delete-confirm', '#teacher-delete-error', '#teacher-delete-submit', '#teacher-delete-cancel', '#teacher-logout','#teacher-student-detail','#teacher-detail-title'];
+  const selectors = ['#teacher-error', '#teacher-dashboard-message', '#teacher-search', '#teacher-rows', '#teacher-empty', '#teacher-filter-empty', '#teacher-export', '#teacher-summary', '#teacher-login', '#teacher-email', '#teacher-password', '#teacher-auth', '#teacher-dashboard', '#teacher-refresh', '#teacher-delete-dialog', '#teacher-delete-description', '#teacher-delete-confirm', '#teacher-delete-error', '#teacher-delete-submit', '#teacher-delete-cancel', '#teacher-logout','#teacher-student-detail','#teacher-detail-title','#teacher-group','#teacher-roster-note','#teacher-refreshed','#assignment-create','#assignment-message'];
   const elements = Object.fromEntries(selectors.map(selector => [selector, element()]));
   const student = { user_id: 'student-a', email: 'student@example.com', updated_at: new Date().toISOString(), state: { profile: { name: '=HYPERLINK("bad")' }, exercisesCompleted: 12, correct: 9, streak: 1, correctBySkillTier: { Writing: [4, 0, 0] } } };
   let deleted = false;
   const fetch = async url => ({
     ok: true,
-    json: async () => url.includes('teacher_delete_student') ? (deleted = true) : deleted ? [] : [student]
+    json: async () => url.includes('admin_delete_student') ? (deleted = true) : url.includes('class_assignments') || deleted ? [] : [student]
   });
   const context = vm.createContext({
     document: { querySelector: selector => elements[selector], createElement: () => ({ click() {} }) },
@@ -58,7 +58,7 @@ async function testTeacher() {
   vm.runInContext(read('learning-tools.js'), context);
   vm.runInContext(read('classroom.js'),context);
   vm.runInContext(read('teacher.js'), context);
-  vm.runInContext('teacherSession = {access_token:"token",expires_at:Date.now()/1000+3600,user:{id:"teacher-a"}}', context);
+  vm.runInContext('teacherSession = {access_token:"token",expires_at:Date.now()/1000+3600,user:{id:"teacher-a"}}; groupId="group-a"; groups=[{id:groupId,name:"Class A"}]', context);
   assert.equal(await vm.runInContext('loadStudents()', context), true);
   assert.match(elements['#teacher-rows'].innerHTML, /data-open-student/);
   assert.match(elements['#teacher-rows'].innerHTML, /Writing: 4/);
@@ -67,6 +67,8 @@ async function testTeacher() {
   assert.doesNotMatch(elements['#teacher-rows'].innerHTML, /data-delete-user/);
   vm.runInContext('studentDetailId="student-a";renderStudentDetail()',context);
   assert.match(elements['#teacher-student-detail'].innerHTML,/Writing: 4/);
+  assert.doesNotMatch(elements['#teacher-student-detail'].innerHTML,/Delete student account/);
+  vm.runInContext('adminAccess=true;renderStudentDetail()',context);
   assert.match(elements['#teacher-student-detail'].innerHTML,/Delete student account/);
   assert.doesNotMatch(elements['#teacher-rows'].innerHTML, /<script/);
   assert.equal(vm.runInContext('csvCell("=SUM(1,2)")', context), '"\'=SUM(1,2)"');

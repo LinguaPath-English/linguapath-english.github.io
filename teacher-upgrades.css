@@ -43,3 +43,26 @@ body.teacher-page{overflow:auto}
   margin-top: 3px;
   color: var(--muted);
 }
+
+.teacher-tools select,
+.admin-fields select {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.admin-shell .teacher-card { margin: 16px 0; max-width: none; }
+.admin-shell a { color: var(--deep); }
+.admin-nav, .admin-fields { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; }
+.admin-nav { align-items: center; }
+.admin-fields label { flex: 1 1 180px; min-width: 0; }
+.admin-fields select { display: block; width: 100%; margin-top: 6px; }
+.admin-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.admin-row p { flex: 1 1 220px; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.admin-row button { flex-shrink: 0; }
+#admin-message { min-height: 1.5em; }
+#admin-dashboard section { scroll-margin-top: 16px; }

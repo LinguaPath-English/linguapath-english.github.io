@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Set a teacher password · LinguaPath</title>
+  <link rel="stylesheet" href="style.css?v=cleanup-1">
+  <link rel="stylesheet" href="teacher.css?v=20261003-1">
+  <link rel="stylesheet" href="teacher-upgrades.css?v=groups-1">
+  <script src="teacher-setup.js?v=1" defer></script>
+</head>
+<body class="teacher-page">
+  <main class="teacher-shell">
+    <section class="teacher-card">
+      <h1>Set a teacher password</h1>
+      <form method="post" id="teacher-setup" hidden>
+        <label>New password<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+        <label>Confirm password<input name="confirmation" type="password" minlength="8" autocomplete="new-password" required></label>
+        <button class="primary" type="submit">Save password</button>
+      </form>
+      <p id="setup-message" role="status"></p>
+      <a href="teacher.html">Open teacher dashboard</a>
+    </section>
+  </main>
+</body>
+</html>
