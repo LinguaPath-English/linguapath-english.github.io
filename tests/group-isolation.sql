@@ -67,6 +67,30 @@ do $$ begin
   assert (select array_agg(title) from public.class_assignments) = array['B practice'];
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+reset role;
+insert into public.class_assignments(title,skill,target,due_at)
+values ('Legacy exercise','Any',5,now()+interval '1 day');
+set local role authenticated;
+do $$ declare
+  legacy_id uuid;
+  group_a uuid := current_setting('test.group_a')::uuid;
+  group_b uuid := current_setting('test.group_b')::uuid;
+begin
+  select id into legacy_id from public.admin_assignment_overview() where group_id is null;
+  assert public.admin_assign_existing_assignment(legacy_id, group_a);
+  assert not public.admin_assign_existing_assignment(legacy_id, group_b);
+  assert public.admin_bulk_enroll(group_a, jsonb_build_array(jsonb_build_object(
+    'student_id','20000000-0000-0000-0000-000000000001','expected_group',group_b))) = 1;
+  begin
+    perform public.admin_bulk_enroll(group_b, jsonb_build_array(jsonb_build_object(
+      'student_id','20000000-0000-0000-0000-000000000001','expected_group',null)));
+    raise exception 'A stale enrollment preview was accepted';
+  exception when raise_exception then
+    if sqlerrm <> 'Group membership changed. Refresh and preview again.' then raise; end if;
+  end;
+  assert (select state->>'exercisesCompleted' from public.teacher_group_roster(group_a)
+    where user_id = '20000000-0000-0000-0000-000000000001') = '7';
+end $$;
 select public.admin_set_teacher_access('10000000-0000-0000-0000-000000000002',false);
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',true);
 do $$ begin

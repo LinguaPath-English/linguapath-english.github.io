@@ -51,11 +51,15 @@ http.createServer((request, response) => {
   if (url.pathname === '/qa-admin') {
     const mock = `<script>
       const fixtureOverview={teachers:[{user_id:'owner',email:'owner@example.test',active:true,confirmed:true}],groups:[],students:[{id:'student',email:'student@example.test',group_id:null}],activity:[]};
+      const fixtureAssignments=[{id:'legacy-1',title:'Reading homework',skill:'Reading',target:10,due_at:'2027-01-01',group_id:null}];
       window.fetch=async (url,options)=>{
         const body=JSON.parse(options.body);
         let result;
         if(url.includes('/auth/'))result={access_token:'mock',expires_at:Date.now()/1000+3600,user:{id:'owner'}};
         else if(url.endsWith('/admin_group_overview'))result=fixtureOverview;
+        else if(url.endsWith('/admin_assignment_overview'))result=fixtureAssignments;
+        else if(url.endsWith('/admin_assign_existing_assignment')){fixtureAssignments[0].group_id=body.target_group;result=true}
+        else if(url.endsWith('/admin_bulk_enroll')){fixtureOverview.students[0].group_id=body.target_group;result=body.memberships.length}
         else if(url.endsWith('/admin_save_group')){fixtureOverview.groups.push({id:'group-1',name:body.group_name,teacher_id:body.assigned_teacher});result='group-1'}
         else if(url.endsWith('/admin_move_student'))fixtureOverview.students[0].group_id=body.target_group;
         return {ok:true,json:async()=>result};

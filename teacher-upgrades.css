@@ -66,3 +66,13 @@ body.teacher-page{overflow:auto}
 .admin-row button { flex-shrink: 0; }
 #admin-message { min-height: 1.5em; }
 #admin-dashboard section { scroll-margin-top: 16px; }
+.admin-detail { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; }
+.admin-detail h3, .admin-detail h4 { margin: 0 0 8px; }
+.admin-detail ul { overflow-wrap: anywhere; }
+.admin-detail textarea { display: block; width: 100%; padding: 10px; margin: 6px 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+.admin-row select { max-width: 100%; min-height: 44px; font: inherit; }
+.admin-detail #bulk-transfer { display: inline; width: auto; margin: 0 8px 10px 0; }
+.admin-detail #bulk-transfer-row[hidden] { display: none; }
+button.teacher-stat { width: 100%; text-align: left; }
+button.teacher-stat .eyebrow { display: block; }
+button.teacher-stat[aria-pressed="true"] { outline: 2px solid var(--deep); outline-offset: -2px; }

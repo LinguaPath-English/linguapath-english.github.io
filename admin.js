@@ -4,6 +4,9 @@ const $ = id => document.getElementById(id);
 let session;
 let overview;
 let editingGroup = null;
+let selectedGroup = null;
+let assignments = [];
+let bulkCandidates = [];
 let busy = false;
 const message = text => { $('admin-message').textContent = text; };
 
@@ -108,13 +111,76 @@ function saveGroup(group, archived, name = group?.name, teacher = group?.teacher
   });
 }
 
+function listItems(id, labels, empty) {
+  $(id).replaceChildren(...(labels.length ? labels : [empty]).map(label => {
+    const item = document.createElement('li');
+    item.textContent = label;
+    return item;
+  }));
+}
+
+function assignmentLabel(assignment) {
+  return assignment.title + ' · ' + assignment.skill + ' · ' + assignment.target + ' exercises · Due ' +
+    new Date(assignment.due_at).toLocaleDateString() + (assignment.archived ? ' · Archived' : '');
+}
+
+function clearBulkPreview() {
+  bulkCandidates = [];
+  $('bulk-preview').hidden = true;
+  $('bulk-transfer').checked = false;
+}
+
+function openGroup(id) {
+  selectedGroup = id;
+  const group = overview.groups.find(item => item.id === id);
+  $('group-detail').hidden = !group;
+  clearBulkPreview();
+  if (!group) return;
+  $('group-detail-title').textContent = groupLabel(id);
+  const teacher = overview.teachers.find(item => item.user_id === group.teacher_id);
+  $('group-detail-teacher').textContent = teacher ? teacher.email + (teacher.active ? '' : ' · Access disabled') : 'No teacher assigned';
+  listItems('group-detail-students', overview.students.filter(student => student.group_id === id).map(student => student.email), 'No students enrolled.');
+  listItems('group-detail-assignments', assignments.filter(item => item.group_id === id).map(assignmentLabel), 'No assignments yet.');
+  $('bulk-enroll').hidden = !!group.archived_at;
+  $('bulk-emails').value = '';
+}
+
+function renderUnassigned() {
+  showRows('unassigned-list', assignments.filter(item => !item.group_id).map(assignment => {
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', 'Destination group for ' + assignment.title);
+    select.append(new Option('Choose a group', ''), ...overview.groups.filter(group => !group.archived_at)
+      .map(group => new Option(group.name, group.id)));
+    const button = actionButton('Place assignment', control => {
+      if (!select.value) { select.focus(); return; }
+      const groupId = select.value;
+      run(control, async () => {
+        const placed = await rpc('admin_assign_existing_assignment', {assignment_id: assignment.id, target_group: groupId});
+        await refresh(placed ? 'Assignment placed.' : 'Assignment was already placed. The list has been refreshed.');
+      });
+    });
+    return [assignmentLabel(assignment), select, button];
+  }), 'All assignments are assigned to a group.');
+}
+
+function sendInvitation(email, mode, control, form) {
+  run(control, async () => {
+    const result = await request('/functions/v1/invite-teacher', {email, mode}, await token());
+    form?.reset();
+    await refresh(result.message);
+  });
+}
+
 async function refresh(text) {
-  overview = await rpc('admin_group_overview');
+  [overview, assignments] = await Promise.all([rpc('admin_group_overview'), rpc('admin_assignment_overview')]);
   editGroup(null);
   setOptions('move-student', 'Choose a student', overview.students.map(s => [s.id, s.email]));
   $('move-student').dispatchEvent(new Event('change'));
   showRows('teacher-list', overview.teachers.map(teacher => [
-    teacher.email + ' · ' + (!teacher.active ? 'Disabled' : teacher.confirmed ? 'Active' : 'Email confirmation pending'),
+    teacher.email + ' · ' + (!teacher.active ? 'Disabled' : teacher.confirmed ? (teacher.invited ? 'Invitation accepted' : 'Active') : teacher.invited ? 'Invitation pending' : 'Email confirmation pending'),
+    ...(teacher.invited && !teacher.confirmed && teacher.active ? [
+      actionButton('Resend invitation', button => sendInvitation(teacher.email, 'resend', button)),
+    ] : []),
     ...(teacher.user_id === session.user?.id ? [] : [actionButton(teacher.active ? 'Disable access' : 'Enable access', button =>
       run(button, async () => {
         await rpc('admin_set_teacher_access', {target_teacher: teacher.user_id, enabled: !teacher.active});
@@ -126,20 +192,25 @@ async function refresh(text) {
     const count = overview.students.filter(s => s.group_id === group.id).length;
     return [
       group.name + ' · ' + (teacher?.email || 'No teacher') + ' · ' + count + ' students' + (group.archived_at ? ' · Archived' : ''),
-      actionButton('Edit', () => { editGroup(group); $('group-form').elements.name.focus(); }),
+      actionButton('Open group', () => { openGroup(group.id); $('group-detail-title').focus(); }),
+      actionButton('Add students', () => { openGroup(group.id); (group.archived_at ? $('group-detail-title') : $('bulk-emails')).focus(); }),
+      actionButton('View progress', () => { location.href = 'teacher.html?group=' + encodeURIComponent(group.id); }),
+      actionButton('Change teacher or name', () => { editGroup(group); $('group-form').elements.name.focus(); }),
       actionButton(group.archived_at ? 'Restore' : 'Archive', button => run(button, async () => {
         await saveGroup(group, !group.archived_at);
         await refresh(group.archived_at ? 'Group restored.' : 'Group archived.');
       })),
     ];
   }), 'No groups yet.');
+  openGroup(selectedGroup);
+  renderUnassigned();
   renderStudents();
   $('activity-list').replaceChildren(...overview.activity.map(item => {
     const entry = document.createElement('li');
     const student = overview.students.find(s => s.id === item.details.student_id);
     const teacher = overview.teachers.find(t => t.user_id === item.details.teacher_id);
     const actor = overview.teachers.find(t => t.user_id === item.actor_id);
-    const subject = student?.email || item.details.email || item.details.group || teacher?.email || item.details.student_id;
+    const subject = student?.email || item.details.email || item.details.assignment || item.details.group || teacher?.email || item.details.student_id;
     const move = item.action === 'Student moved' ? ' · ' + groupLabel(item.details.from_group) + ' → ' + groupLabel(item.details.to_group) : '';
     entry.textContent = item.action + (subject ? ' · ' + subject : '') + move +
       (actor ? ' · ' + actor.email : '') + ' · ' + new Date(item.occurred_at).toLocaleString();
@@ -169,10 +240,45 @@ $('admin-sign-out').onclick = () => location.reload();
 $('invite-teacher').onsubmit = event => {
   event.preventDefault();
   const form = event.currentTarget;
+  const email = form.elements.email.value.trim();
+  if (event.submitter.value !== 'grant') {
+    sendInvitation(email, event.submitter.value, event.submitter, form);
+    return;
+  }
   run(event.submitter, async () => {
-    const result = await request('/functions/v1/invite-teacher', {email: form.elements.email.value.trim()}, await token());
+    const result = await rpc('admin_enable_teacher', {teacher_email: email});
+    if (!result) throw Error('No existing account found. Use Send invitation.');
     form.reset();
-    await refresh(result.message);
+    await refresh('Teacher access granted.');
+  });
+};
+$('bulk-emails').oninput = clearBulkPreview;
+$('bulk-enroll').onsubmit = event => {
+  event.preventDefault();
+  const emails = [...new Set($('bulk-emails').value.toLowerCase().trim().split(/[\s,;]+/).filter(Boolean))];
+  clearBulkPreview();
+  if (!emails.length || emails.length > 200) { message('Enter between 1 and 200 email addresses.'); return; }
+  const byEmail = new Map(overview.students.map(student => [student.email.toLowerCase(), student]));
+  const labels = emails.map(email => {
+    const student = byEmail.get(email);
+    if (!student) return email + ' · No student account found';
+    if (student.group_id === selectedGroup) return email + ' · Already in this group';
+    bulkCandidates.push(student);
+    return email + (student.group_id ? ' · Transfer from ' + groupLabel(student.group_id) : ' · Ready to add');
+  });
+  listItems('bulk-results', labels, '');
+  $('bulk-transfer-row').hidden = !bulkCandidates.some(student => student.group_id);
+  $('bulk-confirm').disabled = !bulkCandidates.length;
+  $('bulk-preview').hidden = false;
+};
+$('bulk-confirm').onclick = event => {
+  const groupId = selectedGroup;
+  const memberships = bulkCandidates.filter(student => !student.group_id || $('bulk-transfer').checked)
+    .map(student => ({student_id: student.id, expected_group: student.group_id}));
+  if (!memberships.length) { message('Confirm transfers to add the selected students.'); return; }
+  run(event.currentTarget, async () => {
+    const count = await rpc('admin_bulk_enroll', {target_group: groupId, memberships});
+    await refresh(count + (count === 1 ? ' student added.' : ' students added.'));
   });
 };
 $('group-form').onsubmit = event => {

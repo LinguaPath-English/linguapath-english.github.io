@@ -98,7 +98,8 @@ Keep the skill, tier, and number of existing questions stable so saved progress 
 ### Admin and teacher groups
 
 - `admin.html` is the owner dashboard. It includes teacher invitations, group
-  assignment and archiving, student moves, and recent activity.
+  assignment and archiving, bulk enrollment with a transfer preview, and recent activity.
+  The Groups view shows each roster, teacher, assignments, and a progress shortcut.
 - Each active group has one assigned teacher. A teacher may have several groups.
   A student has one group membership at a time. Moving a student leaves their
   account and progress intact. Archived groups remain available to the admin.
@@ -112,7 +113,8 @@ Keep the skill, tier, and number of existing questions stable so saved progress 
    The migration requires the existing owner account identified in the SQL.
 2. Deploy the `invite-teacher` Supabase Edge Function. Add
    `https://linguapath-english.github.io/teacher-setup.html` to the project's
-   allowed Auth redirects and test invitation delivery and password setup.
+   allowed Auth redirects and test delivery, resend, and password setup. Grant access
+   for existing accounts from its separate admin action.
    The function uses the project service role key from its server environment.
 3. Plan a short cutover for the teacher dashboard. `groups.sql` revokes the
    old shared roster endpoints and changes assignment visibility immediately.
@@ -121,7 +123,8 @@ Keep the skill, tier, and number of existing questions stable so saved progress 
 4. Before running `groups-cutover.sql`, review the existing class roster and
    assignments. The script adds existing students to **Original class**, and
    keeps existing assignments unassigned by default. Set `adopt_assignments`
-   to true only if those assignments should all go to that class. Compare the
+   to true only if those assignments should all go to that class. Otherwise place them
+   individually from **Unassigned assignments** in Admin. Compare the
    returned membership and progress counts against the original roster.
 5. Verify teacher isolation, one student move, and assignment visibility with
    two test groups before adding real teacher accounts. To rerun the SQL

@@ -147,7 +147,7 @@ begin
   if not public.site_is_admin() then raise exception 'Admin access required' using errcode = '42501'; end if;
   return jsonb_build_object(
     'teachers', (select coalesce(jsonb_agg(to_jsonb(t) || jsonb_build_object('email', u.email,
-      'confirmed', u.email_confirmed_at is not null) order by u.email), '[]'::jsonb)
+      'confirmed', u.email_confirmed_at is not null, 'invited', u.invited_at is not null) order by u.email), '[]'::jsonb)
       from public.group_teachers t join auth.users u on u.id = t.user_id),
     'groups', (select coalesce(jsonb_agg(to_jsonb(g) order by g.name), '[]'::jsonb) from public.study_groups g),
     'students', (select coalesce(jsonb_agg(jsonb_build_object('id', u.id, 'email', u.email, 'group_id', s.group_id)
@@ -270,4 +270,88 @@ grant execute on function public.site_is_admin(), public.can_manage_group(uuid),
   public.admin_save_group(uuid,text,uuid,boolean), public.admin_move_student(uuid,uuid),
   public.admin_enable_teacher(text), public.admin_set_teacher_access(uuid,boolean), public.admin_delete_student(uuid)
 to authenticated;
+-- Apply these functions with the initial groups migration.
+create function public.admin_teacher_invite_status(teacher_email text)
+returns jsonb language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if not public.site_is_admin() then raise exception 'Admin access required' using errcode = '42501'; end if;
+  return (select jsonb_build_object('invited', u.invited_at is not null,
+      'confirmed', u.email_confirmed_at is not null, 'teacher', t.user_id is not null,
+      'active', coalesce(t.active, false))
+    from auth.users u left join public.group_teachers t on t.user_id = u.id
+    where lower(u.email) = lower(btrim(teacher_email)) limit 1);
+end $$;
+
+create function public.admin_log_teacher_invite(teacher_email text, resent boolean)
+returns void language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.site_is_admin() then raise exception 'Admin access required' using errcode = '42501'; end if;
+  insert into public.group_activity(actor_id, action, details)
+    values (auth.uid(), case when resent then 'Invitation resent' else 'Teacher invited' end,
+      jsonb_build_object('email', lower(btrim(teacher_email))));
+end $$;
+
+create function public.admin_bulk_enroll(target_group uuid, memberships jsonb)
+returns integer language plpgsql security definer set search_path = ''
+as $$
+declare item record; previous_group uuid; changed integer := 0;
+begin
+  if not public.site_is_admin() then raise exception 'Admin access required' using errcode = '42501'; end if;
+  if jsonb_typeof(memberships) is distinct from 'array' then raise exception 'Preview students first'; end if;
+  if jsonb_array_length(memberships) not between 1 and 200 then raise exception 'Select 1 to 200 students'; end if;
+
+  -- Match the single-student workflow's lock order.
+  perform u.id from auth.users u
+    join jsonb_to_recordset(memberships) as m(student_id uuid) on m.student_id = u.id
+    order by u.id for update of u;
+  perform 1 from public.study_groups where id = target_group and archived_at is null for share;
+  if not found then raise exception 'Choose an active group'; end if;
+
+  for item in select * from jsonb_to_recordset(memberships)
+    as m(student_id uuid, expected_group uuid) order by student_id
+  loop
+    select group_id into previous_group from public.group_students where student_id = item.student_id;
+    if previous_group is distinct from item.expected_group then
+      raise exception 'Group membership changed. Refresh and preview again.';
+    end if;
+    perform public.admin_move_student(item.student_id, target_group);
+    if previous_group is distinct from target_group then changed := changed + 1; end if;
+  end loop;
+  return changed;
+end $$;
+
+create function public.admin_assignment_overview()
+returns table(id uuid, title text, skill text, target integer, due_at timestamptz, archived boolean, group_id uuid)
+language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if not public.site_is_admin() then raise exception 'Admin access required' using errcode = '42501'; end if;
+  return query select a.id,a.title,a.skill,a.target,a.due_at,a.archived,a.group_id
+    from public.class_assignments a order by a.archived, a.due_at;
+end $$;
+
+create function public.admin_assign_existing_assignment(assignment_id uuid, target_group uuid)
+returns boolean language plpgsql security definer set search_path = ''
+as $$
+declare assignment_title text;
+begin
+  if not public.site_is_admin() then raise exception 'Admin access required' using errcode = '42501'; end if;
+  perform 1 from public.study_groups where id = target_group and archived_at is null for share;
+  if not found then raise exception 'Choose an active group'; end if;
+  update public.class_assignments a set group_id = target_group
+    where a.id = assignment_id and a.group_id is null returning a.title into assignment_title;
+  if not found then return false; end if;
+  insert into public.group_activity(actor_id, action, details) values (auth.uid(), 'Assignment placed',
+    jsonb_build_object('assignment', assignment_title, 'to_group', target_group));
+  return true;
+end $$;
+
+revoke execute on function public.admin_teacher_invite_status(text), public.admin_log_teacher_invite(text,boolean),
+  public.admin_bulk_enroll(uuid,jsonb), public.admin_assignment_overview(),
+  public.admin_assign_existing_assignment(uuid,uuid) from public, anon;
+grant execute on function public.admin_teacher_invite_status(text), public.admin_log_teacher_invite(text,boolean),
+  public.admin_bulk_enroll(uuid,jsonb), public.admin_assignment_overview(),
+  public.admin_assign_existing_assignment(uuid,uuid) to authenticated;
 commit;

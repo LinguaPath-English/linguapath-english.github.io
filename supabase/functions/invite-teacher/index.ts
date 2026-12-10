@@ -26,19 +26,30 @@ Deno.serve(async (request) => {
     return reply(400, { message: "Enter a valid teacher email." });
   }
 
-  const enable = () => caller.rpc("admin_enable_teacher", { teacher_email: email });
-  const existing = await enable();
-  if (existing.error) return reply(400, { message: existing.error.message });
-  if (existing.data) return reply(200, { message: "Teacher access enabled for the existing account." });
+  const mode = body.mode;
+  if (mode !== "invite" && mode !== "resend") return reply(400, { message: "Choose an invitation action." });
+  const { data: status, error: statusError } = await caller.rpc("admin_teacher_invite_status", { teacher_email: email });
+  if (statusError) return reply(403, { message: "Could not check invitation status." });
+  if (mode === "invite" && status) {
+    return reply(409, { message: "This email already has an account. Use Grant access or Resend invitation." });
+  }
+  const recoverGrant = mode === "resend" && status?.invited && !status.teacher;
+  if (mode === "resend" && (!status?.invited || status.confirmed || (!status.active && !recoverGrant))) {
+    return reply(409, { message: "Only pending invitations for enabled teachers can be resent." });
+  }
 
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!serviceKey) return reply(503, { message: "Teacher invitations are unavailable." });
   const service = createClient(url, serviceKey);
   const invitation = await service.auth.admin.inviteUserByEmail(email, { redirectTo: site + "/teacher-setup.html" });
   if (invitation.error) return reply(502, { message: "Invitation could not be sent. Check the address or try again." });
-  const granted = await enable();
-  if (granted.error || !granted.data) {
-    return reply(502, { message: "Invitation sent. Save the same email again to finish granting teacher access." });
+  if (mode === "invite" || recoverGrant) {
+    const granted = await caller.rpc("admin_enable_teacher", { teacher_email: email });
+    if (granted.error || !granted.data) {
+      return reply(502, { message: "Invitation sent. Use Grant access to finish enabling the existing account." });
+    }
   }
-  return reply(200, { message: "Invitation sent and teacher access enabled." });
+  const log = await caller.rpc("admin_log_teacher_invite", { teacher_email: email, resent: mode === "resend" });
+  const message = mode === "resend" ? "Invitation resent." : "Invitation sent and teacher access enabled.";
+  return reply(200, { message: log.error ? message + " Activity could not be recorded." : message });
 });

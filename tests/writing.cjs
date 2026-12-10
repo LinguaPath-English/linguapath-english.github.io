@@ -26,7 +26,7 @@ assert.equal(Object.keys(merged.writingPortfolio).length, 2);
 const stale = context.mergeProgress(remote, base, { writingPortfolio: { 'Writing:1:1': { original: 'Older', updatedAt: 1 } } });
 assert.equal(stale.writingPortfolio['Writing:1:1'].original, 'First device');
 assert.equal(context.writingTask({id:'Writing:1:22',t:1,p:'Past Simple\nHe ___ late yesterday.',a:'arrived'}).model, 'He arrived late yesterday.');
-const teacher = vm.createContext({ document: {}, Intl, Date });
+const teacher = vm.createContext({ document: {}, Intl, Date, URLSearchParams, location: { search: "" } });
 vm.runInContext(fs.readFileSync(path.join(root, 'teacher.js'), 'utf8').split('async function teacherToken')[0], teacher);
 const html = teacher.writingOverview({writingPortfolio:{'Writing:1:1':{original:'<script>not HTML</script>',revision:'A clearer response.',updatedAt:1,completedAt:1}}});
 assert.ok(html.includes('&lt;script&gt;'));

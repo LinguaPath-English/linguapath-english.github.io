@@ -9,7 +9,8 @@ let studentRows = [];
 let teacherQuestions = [];
 let selectedStudent = null;
 let studentDetailId = null, teacherAssignments = [];
-let groupId = null, groups = [], adminAccess = false;
+let groupId = new URLSearchParams(location.search).get('group'), groups = [], adminAccess = false;
+let rosterFilter = 'all';
 let rosterRequest = 0;
 const $ = selector => document.querySelector(selector);
 const showError = message => { $('#teacher-error').textContent = message; };
@@ -69,9 +70,18 @@ async function teacherRpc(name, body = {}) {
   });
 }
 
+const rosterMetrics = [
+  ['all', 'Enrolled students', () => true],
+  ['new', 'Not started', row => !row.state?.exercisesCompleted],
+  ['active', 'Active in last 7 days', row => row.state?.lastActivityAt && Date.now() - row.state.lastActivityAt < 7 * reviewDay],
+  ['overdue', 'Overdue assignments', row => teacherAssignments.some(a => !a.archived && assignmentProgress(a, row.state || {}).overdue)],
+];
+
 function renderStudents() {
   const search = $('#teacher-search').value.trim().toLowerCase();
+  const metric = rosterMetrics.find(([id]) => id === rosterFilter);
   const visible = studentRows.filter(row => {
+    if (!metric[2](row)) return false;
     const info = studentInsights(row.state || {});
     return `${row.state?.profile?.name || ''} ${row.email || ''}`.toLowerCase().includes(search) &&
       (!$('#teacher-attention-only')?.checked || !row.state?.exercisesCompleted || info.inactive || info.due || info.recurring.length);
@@ -85,10 +95,9 @@ function renderStudents() {
   $('#teacher-empty').hidden = studentRows.length > 0;
   $('#teacher-filter-empty').hidden = !studentRows.length || !!visible.length;
   $('#teacher-export').disabled = !studentRows.length;
-  const recent = studentRows.filter(row => row.state?.lastActivityAt && Date.now() - row.state.lastActivityAt < 7 * reviewDay).length;
-  const notStarted=studentRows.filter(row=>!row.state?.exercisesCompleted).length;
-  const attention=studentRows.filter(row=>{const i=studentInsights(row.state||{});return !row.state?.exercisesCompleted||i.inactive||i.due||i.recurring.length}).length;
-  $('#teacher-summary').innerHTML = [['Enrolled students',studentRows.length],['Not started',notStarted],['Needs attention',attention],['Active in last 7 days',recent]].map(([label,n])=>`<div class="teacher-stat"><p class="eyebrow">${label}</p><strong>${n}</strong></div>`).join('');
+  $('#teacher-summary').innerHTML = rosterMetrics.map(([id, label, matches]) =>
+    `<button type="button" class="teacher-stat" data-roster-filter="${id}" aria-pressed="${id === rosterFilter}"><span class="eyebrow">${label}</span><strong>${studentRows.filter(matches).length}</strong></button>`
+  ).join('');
   renderStudentDetail();renderAssignments();
 }
 
@@ -141,6 +150,7 @@ async function loadGroups() {
 async function loadStudents() {
   const request = ++rosterRequest;
   studentRows = [];
+  rosterFilter = 'all';
   teacherAssignments = [];
   studentDetailId = null;
   renderStudents();
@@ -228,6 +238,16 @@ $('#teacher-refresh').addEventListener('click', async () => {
     await loadStudents();
     showMessage(error.message);
   }
+});
+$('#teacher-summary').addEventListener('click', event => {
+  const button = event.target.closest('[data-roster-filter]');
+  if (!button) return;
+  rosterFilter = button.dataset.rosterFilter;
+  $('#teacher-search').value = '';
+  $('#teacher-attention-only').checked = false;
+  studentDetailId = null;
+  renderStudents();
+  $('#teacher-summary').querySelector(`[data-roster-filter="${rosterFilter}"]`)?.focus();
 });
 $('#teacher-search').addEventListener('input', renderStudents);
 $('#teacher-attention-only')?.addEventListener('change', renderStudents);

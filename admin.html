@@ -8,9 +8,9 @@
   <link rel="stylesheet" href="style.css?v=cleanup-1">
   <link rel="stylesheet" href="improvements.css?v=20261207-2">
   <link rel="stylesheet" href="teacher.css?v=20261003-1">
-  <link rel="stylesheet" href="teacher-upgrades.css?v=groups-1">
+  <link rel="stylesheet" href="teacher-upgrades.css?v=groups-2">
   <link rel="stylesheet" href="classroom.css?v=20261018-2">
-  <script src="admin.js?v=1" defer></script>
+  <script src="admin.js?v=2" defer></script>
 </head>
 <body class="teacher-page">
 <main class="teacher-shell admin-shell">
@@ -30,17 +30,9 @@
   </section>
   <div id="admin-dashboard" hidden>
     <nav class="admin-nav" aria-label="Admin sections">
-      <a href="#staff">Teachers</a><a href="#groups">Groups</a><a href="#students">Students</a><a href="#activity">Activity</a>
+      <a href="#groups">Groups</a><a href="#staff">Teachers</a><a href="#assignments">Assignments</a><a href="#students">Students</a><a href="#activity">Activity</a>
       <button class="text-button" id="admin-sign-out" type="button">Sign out</button>
     </nav>
-    <section class="teacher-card" id="staff">
-      <h2>Teachers</h2>
-      <form class="admin-fields" id="invite-teacher">
-        <label>Teacher email<input name="email" type="email" required maxlength="254"></label>
-        <button class="primary" type="submit">Invite or grant access</button>
-      </form>
-      <div id="teacher-list"></div>
-    </section>
     <section class="teacher-card" id="groups">
       <h2>Groups</h2>
       <form class="admin-fields" id="group-form">
@@ -50,6 +42,35 @@
         <button class="secondary" id="cancel-group" type="button" hidden>Cancel edit</button>
       </form>
       <div id="group-list"></div>
+      <section id="group-detail" class="admin-detail" hidden aria-labelledby="group-detail-title">
+        <h3 id="group-detail-title" tabindex="-1"></h3>
+        <p id="group-detail-teacher"></p>
+        <h4>Students</h4><ul id="group-detail-students"></ul>
+        <h4>Assignments</h4><ul id="group-detail-assignments"></ul>
+        <form id="bulk-enroll">
+          <label>Student emails<textarea id="bulk-emails" required rows="4" placeholder="One per line, or separated by commas"></textarea></label>
+          <button class="secondary" type="submit">Preview students</button>
+        </form>
+        <div id="bulk-preview" hidden>
+          <ul id="bulk-results"></ul>
+          <label id="bulk-transfer-row" hidden><input id="bulk-transfer" type="checkbox"> Transfer students already in another group</label>
+          <button id="bulk-confirm" class="primary" type="button">Add students</button>
+        </div>
+      </section>
+    </section>
+    <section class="teacher-card" id="staff">
+      <h2>Teachers</h2>
+      <form class="admin-fields" id="invite-teacher">
+        <label>Teacher email<input name="email" type="email" required maxlength="254"></label>
+        <button class="primary" type="submit" value="invite">Send invitation</button>
+        <button class="secondary" type="submit" value="grant">Grant access to existing account</button>
+        <button class="secondary" type="submit" value="resend">Resend pending invitation</button>
+      </form>
+      <div id="teacher-list"></div>
+    </section>
+    <section class="teacher-card" id="assignments">
+      <h2>Unassigned assignments</h2>
+      <div id="unassigned-list"></div>
     </section>
     <section class="teacher-card" id="students">
       <h2>Students</h2>
