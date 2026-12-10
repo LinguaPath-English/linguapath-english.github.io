@@ -1,0 +1,220 @@
+.admin-shell {
+  width: min(1240px, calc(100% - 48px));
+}
+
+.admin-shell h1 {
+  margin: 32px 0 8px;
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  letter-spacing: -.04em;
+}
+
+.admin-shell [hidden] {
+  display: none !important;
+}
+
+#admin-message {
+  min-height: 1.75rem;
+  margin: 0 0 12px;
+  font-size: .875rem;
+}
+
+#admin-dashboard {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.admin-nav {
+  position: sticky;
+  top: 20px;
+  display: grid;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.admin-nav a,
+.admin-nav button {
+  padding: 11px 12px;
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: .875rem;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: none;
+}
+
+.admin-nav a:hover,
+.admin-nav button:hover {
+  background: var(--paper);
+}
+
+.admin-nav a[aria-current] {
+  background: #e0eee7;
+  color: #184e3e;
+}
+
+.admin-nav button {
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.admin-content > .teacher-card {
+  width: 100%;
+  margin: 0;
+  padding: clamp(16px, 3vw, 28px);
+}
+
+.admin-content h2 {
+  margin: 0 0 20px;
+}
+
+.admin-content h2:focus,
+#group-detail-title:focus {
+  outline: none;
+}
+
+.admin-content .admin-fields {
+  margin-bottom: 20px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.admin-content .admin-fields label,
+.admin-content .admin-fields .primary {
+  margin-top: 0;
+}
+
+.admin-content .admin-fields input,
+.admin-content .admin-fields select {
+  background: var(--surface);
+}
+
+.admin-content :is(.primary, .secondary) {
+  max-width: 100%;
+  min-height: 44px;
+  white-space: normal;
+}
+
+.admin-group-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: start;
+  gap: 20px;
+}
+
+#group-list {
+  display: grid;
+  gap: 6px;
+}
+
+#group-list button {
+  width: 100%;
+  box-shadow: none;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+#group-list button[aria-pressed="true"] {
+  border-color: var(--deep);
+  background: #e0eee7;
+  color: #184e3e;
+}
+
+#group-list small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 500;
+}
+
+.admin-group-info {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+
+.admin-group-info > p {
+  margin: 0;
+  padding: 20px;
+}
+
+.admin-detail {
+  margin: 0;
+  padding: 20px;
+  border: 0;
+}
+
+#group-detail-teacher {
+  margin: 0 0 12px;
+  font-size: .875rem;
+}
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.admin-detail ul {
+  padding-inline-start: 20px;
+  margin: 0 0 16px;
+}
+
+#student-filter {
+  margin-bottom: 16px;
+}
+
+#activity-list {
+  margin: 0;
+  padding-inline-start: 24px;
+  overflow-wrap: anywhere;
+}
+
+#activity-list li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+@media (max-width: 960px) {
+  #admin-dashboard,
+  .admin-group-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-nav {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+
+  .admin-nav button {
+    margin: 0;
+    border-top: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-shell {
+    width: calc(100% - 28px);
+  }
+
+  .admin-shell .teacher-header {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  #admin-dashboard {
+    gap: 12px;
+  }
+}

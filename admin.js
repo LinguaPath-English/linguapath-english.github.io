@@ -10,6 +10,29 @@ let bulkCandidates = [];
 let busy = false;
 const message = text => { $('admin-message').textContent = text; };
 
+const sectionLinks = [...document.querySelectorAll('.admin-nav a')];
+const panels = [...document.querySelectorAll('[data-admin-panel]')];
+
+function showSection(focus = false) {
+  const active = sectionLinks.find(link => link.hash === location.hash) || sectionLinks[0];
+  for (const link of sectionLinks) {
+    if (link === active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  for (const panel of panels) panel.hidden = '#' + panel.id !== active.hash;
+  if (focus && !$('admin-dashboard').hidden) document.querySelector(active.hash + ' h2').focus();
+}
+
+for (const link of sectionLinks) {
+  link.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+    showSection(true);
+  });
+}
+window.addEventListener('hashchange', () => showSection(true));
+
 async function request(path, body, token = session?.access_token) {
   const response = await fetch(project + path, {
     method: 'POST',
@@ -134,6 +157,10 @@ function openGroup(id) {
   selectedGroup = id;
   const group = overview.groups.find(item => item.id === id);
   $('group-detail').hidden = !group;
+  $('group-empty').hidden = !!group;
+  for (const button of $('group-list').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.group === id));
+  }
   clearBulkPreview();
   if (!group) return;
   $('group-detail-title').textContent = groupLabel(id);
@@ -142,6 +169,15 @@ function openGroup(id) {
   listItems('group-detail-students', overview.students.filter(student => student.group_id === id).map(student => student.email), 'No students enrolled.');
   listItems('group-detail-assignments', assignments.filter(item => item.group_id === id).map(assignmentLabel), 'No assignments yet.');
   $('bulk-enroll').hidden = !!group.archived_at;
+  $('group-actions').replaceChildren(
+    actionButton('View progress', () => { location.href = 'teacher.html?group=' + encodeURIComponent(group.id); }),
+    actionButton('Edit group', () => { editGroup(group); $('group-form').elements.name.focus(); }),
+    actionButton(group.archived_at ? 'Restore group' : 'Archive group', button => run(button, async () => {
+      await saveGroup(group, !group.archived_at);
+      await refresh(group.archived_at ? 'Group restored.' : 'Group archived.');
+      $('group-detail-title').focus();
+    })),
+  );
   $('bulk-emails').value = '';
 }
 
@@ -187,21 +223,21 @@ async function refresh(text) {
         await refresh('Teacher access updated.');
       }))]),
   ]), 'No teachers yet.');
-  showRows('group-list', overview.groups.map(group => {
-    const teacher = overview.teachers.find(t => t.user_id === group.teacher_id);
-    const count = overview.students.filter(s => s.group_id === group.id).length;
-    return [
-      group.name + ' · ' + (teacher?.email || 'No teacher') + ' · ' + count + ' students' + (group.archived_at ? ' · Archived' : ''),
-      actionButton('Open group', () => { openGroup(group.id); $('group-detail-title').focus(); }),
-      actionButton('Add students', () => { openGroup(group.id); (group.archived_at ? $('group-detail-title') : $('bulk-emails')).focus(); }),
-      actionButton('View progress', () => { location.href = 'teacher.html?group=' + encodeURIComponent(group.id); }),
-      actionButton('Change teacher or name', () => { editGroup(group); $('group-form').elements.name.focus(); }),
-      actionButton(group.archived_at ? 'Restore' : 'Archive', button => run(button, async () => {
-        await saveGroup(group, !group.archived_at);
-        await refresh(group.archived_at ? 'Group restored.' : 'Group archived.');
-      })),
-    ];
-  }), 'No groups yet.');
+  const groupList = $('group-list');
+  groupList.replaceChildren(...overview.groups.map(group => {
+    const count = overview.students.filter(student => student.group_id === group.id).length;
+    const button = actionButton(groupLabel(group.id), () => {
+      openGroup(group.id);
+      $('group-detail-title').focus();
+    });
+    button.dataset.group = group.id;
+    button.setAttribute('aria-controls', 'group-detail');
+    const subtitle = document.createElement('small');
+    subtitle.textContent = count + (count === 1 ? ' student' : ' students');
+    button.append(subtitle);
+    return button;
+  }));
+  if (!overview.groups.length) groupList.textContent = 'No groups yet.';
   openGroup(selectedGroup);
   renderUnassigned();
   renderStudents();
@@ -216,6 +252,7 @@ async function refresh(text) {
       (actor ? ' · ' + actor.email : '') + ' · ' + new Date(item.occurred_at).toLocaleString();
     return entry;
   }));
+  $('activity-empty').hidden = overview.activity.length > 0;
   message(text);
 }
 
@@ -234,6 +271,7 @@ $('admin-login').onsubmit = event => {
     }
     $('admin-login-panel').hidden = true;
     $('admin-dashboard').hidden = false;
+    showSection(true);
   });
 };
 $('admin-sign-out').onclick = () => location.reload();
@@ -286,8 +324,9 @@ $('group-form').onsubmit = event => {
   const form = event.currentTarget;
   const group = editingGroup;
   run(event.submitter, async () => {
-    await saveGroup(group, !!group?.archived_at, form.elements.name.value, form.elements.teacher.value);
-    await refresh('Group saved.');
+    selectedGroup = await saveGroup(group, !!group?.archived_at, form.elements.name.value, form.elements.teacher.value);
+    await refresh(group ? 'Group updated.' : 'Group created.');
+    if (!$('groups').hidden) $('group-detail-title').focus();
   });
 };
 $('cancel-group').onclick = () => editGroup(null);

@@ -10,7 +10,8 @@
   <link rel="stylesheet" href="teacher.css?v=20261003-1">
   <link rel="stylesheet" href="teacher-upgrades.css?v=groups-2">
   <link rel="stylesheet" href="classroom.css?v=20261018-2">
-  <script src="admin.js?v=2" defer></script>
+  <link rel="stylesheet" href="admin.css?v=1">
+  <script src="admin.js?v=3" defer></script>
 </head>
 <body class="teacher-page">
 <main class="teacher-shell admin-shell">
@@ -33,59 +34,70 @@
       <a href="#groups">Groups</a><a href="#staff">Teachers</a><a href="#assignments">Assignments</a><a href="#students">Students</a><a href="#activity">Activity</a>
       <button class="text-button" id="admin-sign-out" type="button">Sign out</button>
     </nav>
-    <section class="teacher-card" id="groups">
-      <h2>Groups</h2>
-      <form class="admin-fields" id="group-form">
-        <label>Group name<input name="name" required maxlength="80"></label>
-        <label>Teacher<select name="teacher" id="group-teacher"></select></label>
-        <button class="primary" id="save-group" type="submit">Create group</button>
-        <button class="secondary" id="cancel-group" type="button" hidden>Cancel edit</button>
-      </form>
-      <div id="group-list"></div>
-      <section id="group-detail" class="admin-detail" hidden aria-labelledby="group-detail-title">
-        <h3 id="group-detail-title" tabindex="-1"></h3>
-        <p id="group-detail-teacher"></p>
-        <h4>Students</h4><ul id="group-detail-students"></ul>
-        <h4>Assignments</h4><ul id="group-detail-assignments"></ul>
-        <form id="bulk-enroll">
-          <label>Student emails<textarea id="bulk-emails" required rows="4" placeholder="One per line, or separated by commas"></textarea></label>
-          <button class="secondary" type="submit">Preview students</button>
-        </form>
-        <div id="bulk-preview" hidden>
-          <ul id="bulk-results"></ul>
-          <label id="bulk-transfer-row" hidden><input id="bulk-transfer" type="checkbox"> Transfer students already in another group</label>
-          <button id="bulk-confirm" class="primary" type="button">Add students</button>
+    <div class="admin-content">
+      <section class="teacher-card" id="groups" data-admin-panel>
+        <h2 tabindex="-1">Groups</h2>
+        <div class="admin-group-grid">
+          <div class="admin-group-list">
+            <form class="admin-fields" id="group-form">
+              <label>Group name<input name="name" required maxlength="80"></label>
+              <label>Teacher<select name="teacher" id="group-teacher"></select></label>
+              <button class="primary" id="save-group" type="submit">Create group</button>
+              <button class="secondary" id="cancel-group" type="button" hidden>Cancel edit</button>
+            </form>
+            <div id="group-list"></div>
+          </div>
+          <div class="admin-group-info">
+            <p id="group-empty">Select a group to see its students and assignments.</p>
+            <section id="group-detail" class="admin-detail" hidden aria-labelledby="group-detail-title">
+              <h3 id="group-detail-title" tabindex="-1"></h3>
+              <p id="group-detail-teacher"></p>
+              <div id="group-actions" class="admin-actions"></div>
+              <h4>Students</h4><ul id="group-detail-students"></ul>
+              <h4>Assignments</h4><ul id="group-detail-assignments"></ul>
+              <form id="bulk-enroll">
+                <label>Student emails<textarea id="bulk-emails" required rows="4" placeholder="One per line, or separated by commas"></textarea></label>
+                <button class="secondary" type="submit">Preview students</button>
+              </form>
+              <div id="bulk-preview" hidden>
+                <ul id="bulk-results"></ul>
+                <label id="bulk-transfer-row" hidden><input id="bulk-transfer" type="checkbox"> Transfer students already in another group</label>
+                <button id="bulk-confirm" class="primary" type="button">Add students</button>
+              </div>
+            </section>
+          </div>
         </div>
       </section>
-    </section>
-    <section class="teacher-card" id="staff">
-      <h2>Teachers</h2>
-      <form class="admin-fields" id="invite-teacher">
-        <label>Teacher email<input name="email" type="email" required maxlength="254"></label>
-        <button class="primary" type="submit" value="invite">Send invitation</button>
-        <button class="secondary" type="submit" value="grant">Grant access to existing account</button>
-        <button class="secondary" type="submit" value="resend">Resend pending invitation</button>
-      </form>
-      <div id="teacher-list"></div>
-    </section>
-    <section class="teacher-card" id="assignments">
-      <h2>Unassigned assignments</h2>
-      <div id="unassigned-list"></div>
-    </section>
-    <section class="teacher-card" id="students">
-      <h2>Students</h2>
-      <form class="admin-fields" id="move-form">
-        <label>Student<select name="student" id="move-student" required></select></label>
-        <label>Group<select name="group" id="move-group"></select></label>
-        <button class="primary" type="submit">Save group membership</button>
-      </form>
-      <label class="admin-filter">Filter by email<input type="search" id="student-filter"></label>
-      <div id="student-list"></div>
-    </section>
-    <section class="teacher-card" id="activity">
-      <h2>Recent activity</h2>
-      <ol id="activity-list"></ol>
-    </section>
+      <section class="teacher-card" id="staff" data-admin-panel hidden>
+        <h2 tabindex="-1">Teachers</h2>
+        <form class="admin-fields" id="invite-teacher">
+          <label>Teacher email<input name="email" type="email" required maxlength="254"></label>
+          <button class="primary" type="submit" value="invite">Send invitation</button>
+          <button class="secondary" type="submit" value="grant">Grant access to existing account</button>
+          <button class="secondary" type="submit" value="resend">Resend pending invitation</button>
+        </form>
+        <div id="teacher-list"></div>
+      </section>
+      <section class="teacher-card" id="assignments" data-admin-panel hidden>
+        <h2 tabindex="-1">Unassigned assignments</h2>
+        <div id="unassigned-list"></div>
+      </section>
+      <section class="teacher-card" id="students" data-admin-panel hidden>
+        <h2 tabindex="-1">Students</h2>
+        <form class="admin-fields" id="move-form">
+          <label>Student<select name="student" id="move-student" required></select></label>
+          <label>Group<select name="group" id="move-group"></select></label>
+          <button class="primary" type="submit">Save group membership</button>
+        </form>
+        <label class="admin-filter">Filter by email<input type="search" id="student-filter"></label>
+        <div id="student-list"></div>
+      </section>
+      <section class="teacher-card" id="activity" data-admin-panel hidden>
+        <h2 tabindex="-1">Recent activity</h2>
+        <ol id="activity-list"></ol>
+        <p id="activity-empty" hidden>No recent activity.</p>
+      </section>
+    </div>
   </div>
 </main>
 </body>
