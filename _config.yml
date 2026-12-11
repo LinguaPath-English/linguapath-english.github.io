@@ -1,0 +1,9 @@
+exclude:
+  - README.md
+  - AGENTS.md
+  - "*.sql"
+  - "**/*.map"
+  - "*.cjs"
+  - scripts/
+  - supabase/
+  - tests/

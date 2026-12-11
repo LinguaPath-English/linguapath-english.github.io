@@ -5,17 +5,19 @@ create table if not exists public.student_progress (
 );
 
 alter table public.student_progress enable row level security;
+revoke all privileges on table public.student_progress from public, anon, authenticated;
+grant select, insert, update on table public.student_progress to authenticated;
 
 create policy "Students can read their own progress"
-  on public.student_progress for select
+  on public.student_progress for select to authenticated
   using (auth.uid() = user_id);
 
 create policy "Students can create their own progress"
-  on public.student_progress for insert
+  on public.student_progress for insert to authenticated
   with check (auth.uid() = user_id);
 
 create policy "Students can update their own progress"
-  on public.student_progress for update
+  on public.student_progress for update to authenticated
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
@@ -24,6 +26,7 @@ create table if not exists public.teacher_admins (
 );
 
 alter table public.teacher_admins enable row level security;
+revoke all privileges on table public.teacher_admins from public, anon, authenticated;
 
 create or replace function public.teacher_progress()
 returns table(user_id uuid, email text, state jsonb, updated_at timestamptz)
@@ -40,8 +43,3 @@ $$;
 
 revoke all on function public.teacher_progress() from public;
 grant execute on function public.teacher_progress() to authenticated;
-
--- Teacher account for LinguaPath.
-insert into public.teacher_admins (user_id)
-select id from auth.users where lower(email) = lower('Estebanthekillerx2@gmail.com')
-on conflict (user_id) do nothing;

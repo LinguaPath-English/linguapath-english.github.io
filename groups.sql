@@ -1,5 +1,7 @@
 -- Apply after classroom.sql. Run the cutover only after testing the new UI.
 begin;
+-- On a fresh install, replace REPLACE_WITH_OWNER_UUID with the confirmed owner's Auth user ID.
+set local app.linguapath_owner_id = 'REPLACE_WITH_OWNER_UUID';
 
 create table public.site_admins (
   user_id uuid primary key references auth.users(id) on delete cascade
@@ -38,10 +40,11 @@ revoke all on public.site_admins, public.group_teachers, public.study_groups,
 
 -- Bootstrap the existing owner's account only.
 insert into public.site_admins
-select id from auth.users where lower(email) = lower('Estebanthekillerx2@gmail.com');
+select id from auth.users
+where id = current_setting('app.linguapath_owner_id')::uuid and email_confirmed_at is not null;
 do $$ begin
   if not exists (select 1 from public.site_admins) then
-    raise exception 'Create or identify the owner account before applying this migration';
+    raise exception 'Provide the Auth user ID of an existing confirmed owner account';
   end if;
 end $$;
 insert into public.group_teachers select user_id, true from public.site_admins;

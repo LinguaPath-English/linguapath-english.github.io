@@ -34,7 +34,8 @@ LinguaPath is a lightweight English-practice website for Cambridge Linguaskill l
 From the repository root, start a small local web server:
 
 ```sh
-python3 -m http.server 8000
+STATIC_DIR="$(node scripts/static-assets.cjs)"
+python3 -m http.server 8000 --bind 127.0.0.1 --directory "$STATIC_DIR"
 ```
 
 Then open http://localhost:8000. A local server is recommended because the app loads its question and quote data from JSON files.
@@ -48,15 +49,13 @@ The site uses Supabase Auth and the `student_progress` table to keep each signed
 3. In `supabase-auth.js`, set `SUPABASE_URL` and `SUPABASE_KEY` to your project URL and **publishable** key.
 4. Enable email sign-in in Supabase Auth. Configure the site URL and allowed redirect URLs for your deployed site (and `http://localhost:8000` for local testing). Password recovery uses the same site URL.
 5. Deploy the site and test account creation, sign-in, sign-out, password recovery, and progress syncing.
-6. For teacher access, after creating your teacher account, run this once in Supabase SQL Editor, replacing the email:
-
-   ```sql
-   insert into public.teacher_admins (user_id)
-   select id from auth.users where lower(email) = lower('Estebanthekillerx2@gmail.com')
-   on conflict (user_id) do nothing;
-   ```
-
-   Run [`teacher-delete.sql`](teacher-delete.sql) in the SQL Editor to enable the protected teacher dashboard functions on an existing project. Then open [`teacher.html`](teacher.html) and sign in with that account. The dashboard shows recent activity, supports CSV export, and can remove a student account after you type the student's email to confirm. Deleting an account removes its Supabase login and saved progress.
+6. For a fresh group-enabled project, create and confirm the owner account first.
+   Apply `teacher-delete.sql` and `classroom.sql`, then run `groups.sql` with
+   `REPLACE_WITH_OWNER_UUID` set to that account’s Auth user ID. Apply
+   `teacher-group-links.sql` before opening enrollment. See the group release checklist below.
+7. For an existing project, apply [`security-grants.sql`](security-grants.sql)
+   to restrict API roles to the table privileges required for progress sync.
+   Keep the current group migrations in place.
 
 The publishable key is intended for browser use; database access is restricted by the row-level security policies. Never put a Supabase `service_role` or other secret key in this repository or in browser code.
 
@@ -68,7 +67,7 @@ Run `node tests/progress-sync.cjs` for concurrent-device saves, conflicting writ
 
 ## Deploy with GitHub Pages
 
-The live site is served from the repository’s `main` branch. To publish changes, push or merge them to `main`, then check the repository’s **Settings → Pages** to confirm the Pages source is configured for the branch and root folder. GitHub Pages publishes the static files; no build command is needed.
+The live site is served from the repository’s `main` branch. To publish changes, push or merge them to `main`, then check the repository’s **Settings → Pages** to confirm the Pages source is configured for the branch and root folder. GitHub Pages publishes the static files. The Jekyll exclusions in `_config.yml` keep migrations, tests, source maps, and server/tooling files out of the Pages artifact.
 
 ## Project files
 
@@ -117,7 +116,7 @@ Keep the skill, tier, and number of existing questions stable so saved progress 
 
 1. Test the migration and invite flow in a disposable Supabase project first.
    Apply the existing schema and classroom migrations, then `groups.sql`.
-   The migration requires the existing owner account identified in the SQL.
+   Replace `REPLACE_WITH_OWNER_UUID` in `groups.sql` and the optional cutover script with the existing confirmed owner’s Auth user ID.
 2. Deploy the `invite-teacher` Supabase Edge Function. Add
    `https://linguapath-english.github.io/teacher-setup.html` to the project's
    allowed Auth redirects and test delivery, resend, and password setup. Grant access

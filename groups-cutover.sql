@@ -1,6 +1,8 @@
 -- Run after groups.sql and review the counts before inviting additional teachers.
 -- Set adopt_assignments to true only if the existing assignments belong to this class.
 begin;
+-- Use the same confirmed owner Auth user ID as groups.sql.
+set local app.linguapath_owner_id = 'REPLACE_WITH_OWNER_UUID';
 do $$
 declare
   owner_id uuid;
@@ -8,8 +10,8 @@ declare
   group_name constant text := 'Original class';
   adopt_assignments constant boolean := false;
 begin
-  select a.user_id into owner_id from public.site_admins a
-    join auth.users u on u.id = a.user_id where lower(u.email) = lower('Estebanthekillerx2@gmail.com');
+  select user_id into owner_id from public.site_admins
+    where user_id = current_setting('app.linguapath_owner_id')::uuid;
   if owner_id is null then raise exception 'Owner account not found'; end if;
   if exists(select 1 from public.study_groups) then raise exception 'Initial migration requires an empty group list'; end if;
   insert into public.study_groups(name, teacher_id) values(group_name, owner_id) returning id into first_group;

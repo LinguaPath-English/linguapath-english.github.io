@@ -2,6 +2,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const { staticAssetPath } = require('../scripts/static-assets.cjs');
 const root = path.resolve(__dirname, '..');
 const banner = '<div style="padding:8px;background:#ffe6a5;color:#28251b;text-align:center">ISOLATED QA — fictitious accounts; cloud writes disabled</div>';
 const networkGuard = `<script>
@@ -78,8 +79,15 @@ http.createServer((request, response) => {
     if (teacher) html = html.replace('</body>', teacherSeed + '</body>');
     response.setHeader('Content-Type', 'text/html'); response.end(html); return;
   }
-  const target = path.resolve(root, '.' + decodeURIComponent(url.pathname));
-  if (!target.startsWith(root + path.sep) || !fs.existsSync(target) || !fs.statSync(target).isFile()) { response.writeHead(404); response.end(); return; }
-  response.setHeader('Content-Type', ({'.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.html':'text/html'})[path.extname(target)] || 'text/plain');
+  let name;
+  try {
+    name = decodeURIComponent(url.pathname.slice(1)) || 'index.html';
+  } catch {
+    response.writeHead(400).end();
+    return;
+  }
+  const target = staticAssetPath(name);
+  if (!target) { response.writeHead(404).end(); return; }
+  response.setHeader('Content-Type', ({'.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.html':'text/html','.txt':'text/plain'})[path.extname(target)] || 'text/plain');
   response.end(fs.readFileSync(target));
 }).listen(8766, '127.0.0.1', () => console.log('Isolated QA: http://127.0.0.1:8766/qa and /qa-teacher'));
