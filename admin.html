@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Admin · LinguaPath</title>
-  <link rel="stylesheet" href="style.css?v=cleanup-1">
+  <link rel="stylesheet" href="style.css?v=captcha-1">
   <link rel="stylesheet" href="improvements.css?v=20261207-2">
   <link rel="stylesheet" href="teacher.css?v=20261003-1">
   <link rel="stylesheet" href="teacher-upgrades.css?v=groups-2">
   <link rel="stylesheet" href="classroom.css?v=20261018-2">
   <link rel="stylesheet" href="admin.css?v=1">
-  <script src="admin.js?v=auth-hardening-1" defer></script>
+  <script src="auth-captcha.js?v=captcha-1" defer></script>
+  <script src="admin.js?v=captcha-1" defer></script>
 </head>
 <body class="teacher-page">
 <main class="teacher-shell admin-shell">
@@ -26,6 +27,7 @@
     <form method="post" id="admin-login">
       <label>Email<input name="email" type="email" autocomplete="email" required></label>
       <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <div data-auth-captcha hidden></div>
       <button class="primary" type="submit">Sign in</button>
     </form>
   </section>

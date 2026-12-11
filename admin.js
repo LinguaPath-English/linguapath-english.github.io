@@ -43,6 +43,7 @@ async function request(path, body, token = session?.access_token) {
     body: JSON.stringify(body),
   });
   const result = await response.json().catch(() => null);
+  if (path === '/auth/v1/token?grant_type=password' && result?.code === 'captcha_failed') return null;
   if (!response.ok && path.startsWith('/auth/v1/')) throw Error('Could not sign in. Check your credentials or sign in again.');
   if (!response.ok) throw Error(result?.message || result?.error_description || 'Request failed. Try again.');
   return result;
@@ -257,19 +258,27 @@ async function refresh(text) {
   message(text);
 }
 
+void authCaptcha.show();
 $('admin-login').onsubmit = event => {
   event.preventDefault();
   const form = event.currentTarget;
   run(event.submitter, async () => {
-    const credentials = {email: form.elements.email.value.trim(), password: form.elements.password.value};
+    const captcha = authCaptcha.payload(message);
+    if (!captcha) return;
+    const credentials = {email: form.elements.email.value.trim(), password: form.elements.password.value, ...captcha};
     form.elements.password.value = '';
     try {
       session = await request('/auth/v1/token?grant_type=password', credentials, null);
+      if (!session) {
+        message(captchaRetryMessage);
+        return;
+      }
       await refresh('Signed in.');
     } catch {
       await signOutAdmin();
       throw Error('Could not sign in. Check your credentials and admin access.');
     }
+    authCaptcha.hide();
     $('admin-login-panel').hidden = true;
     $('admin-dashboard').hidden = false;
     showSection(true);

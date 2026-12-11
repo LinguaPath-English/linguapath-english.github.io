@@ -52,7 +52,7 @@ async function testTeacher() {
   });
   const context = vm.createContext({
     document: { querySelector: selector => elements[selector], createElement: () => ({ click() {} }) },
-    fetch, Blob, URL: { createObjectURL: () => 'blob:test', revokeObjectURL() {} },
+    authCaptcha: { show() {} }, fetch, Blob, URL: { createObjectURL: () => 'blob:test', revokeObjectURL() {} },
     Intl, Date, setTimeout, URLSearchParams, location: { reload() {} }
   });
   vm.runInContext(read('learning-tools.js'), context);

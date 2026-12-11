@@ -40,6 +40,8 @@ if (recoveryLink || recoveryParams.has('access_token') || recoveryParams.has('re
   history.replaceState(history.state, '', location.pathname + location.search);
 }
 const setRecoveryMode=enabled=>{
+  if (enabled) authCaptcha.hide();
+  else void authCaptcha.show();
   document.querySelector('#auth-email-label').hidden=enabled;
   document.querySelector('#auth-username').required=!enabled;
   document.querySelector('#auth-confirm-label').hidden=!enabled;
@@ -85,6 +87,7 @@ async function loadCloudUser(user){
   if(!await refreshCloudSession()){
     cloudSession=null;window.__lpCloudUser=null;session=null;localStorage.removeItem(CLOUD_SESSION_KEY);localStorage.removeItem(SESSION_KEY);setAuthMode(true);
     authScreen.classList.remove('hidden');document.body.classList.remove('authenticated');
+    void authCaptcha.show();
     document.querySelector('#auth-error').textContent='Your session expired. Please log in again; your saved progress is still in your account.';return;
   }
   let response;
@@ -111,6 +114,7 @@ async function loadCloudUser(user){
   if (restored.restoreLocal) capturedProgress = captureProgress(rows[0]?.state || D);
   else if (!rows.length && !pending.length) capturedProgress = null;
   session=user.id;localStorage.setItem(SESSION_KEY,session);authScreen.classList.add('hidden');document.body.classList.add('authenticated');
+  authCaptcha.hide();
   window.lpCloudReady=true;
   window.lpCloudLastSavedAt=rows[0]?.updated_at||null;
   if(restored.restoreLocal || pending.length)window.lpCloudPending=window.lpSaveProgress(st);
@@ -123,6 +127,7 @@ function showCloudLoadError(message){
   window.__lpCloudUser=null;window.lpCloudReady=false;
   authScreen.classList.remove('hidden');document.body.classList.remove('authenticated');
   setAuthMode(true);
+  void authCaptcha.show();
   document.querySelector('#auth-error').textContent=message;
   window.dispatchEvent(new CustomEvent('lp:cloud-load-failed',{detail:{message}}));
 }
@@ -257,9 +262,15 @@ authForm.addEventListener('submit', async event => {
 
     const email = document.querySelector('#auth-username').value.trim().toLowerCase();
     const signingIn = loginMode;
+    const captcha = authCaptcha.payload(message => { feedback.textContent = message; });
+    if (!captcha) return;
     const response = await authRequest(signingIn ? 'token?grant_type=password' : authEmailPath('signup'), {
-      method: 'POST', body: JSON.stringify({ email, password }),
+      method: 'POST', body: JSON.stringify({ email, password, ...captcha }),
     });
+    if (await isCaptchaRejection(response)) {
+      feedback.textContent = captchaRetryMessage;
+      return;
+    }
     if (!signingIn) {
       if (response.status >= 500) {
         feedback.textContent = 'Account creation is temporarily unavailable. Try again shortly.';
@@ -287,10 +298,16 @@ function bindEmailAction(id, action, message) {
     if (!emailField.reportValidity()) return;
     await runAuthAction(button, async feedback => {
       const email = emailField.value.trim().toLowerCase();
+      const captcha = authCaptcha.payload(message => { feedback.textContent = message; });
+      if (!captcha) return;
       const response = await authRequest(authEmailPath(action), {
         method: 'POST',
-        body: JSON.stringify(action === 'resend' ? { type: 'signup', email } : { email }),
+        body: JSON.stringify({ email, ...(action === 'resend' ? { type: 'signup' } : {}), ...captcha }),
       });
+      if (await isCaptchaRejection(response)) {
+        feedback.textContent = captchaRetryMessage;
+        return;
+      }
       feedback.textContent = response.status >= 500 ? 'Email requests are temporarily unavailable. Try again shortly.' : message;
     });
   });
@@ -320,6 +337,7 @@ document.querySelector('#logout-button').addEventListener('click', async event =
       document.body.classList.remove('authenticated');
       authForm.reset();
       setAuthMode(true);
+      void authCaptcha.show();
       window.dispatchEvent(new Event('lp:cloud-signed-out'));
       if (token) await authRequest('logout?scope=local', {
         method: 'POST', headers: { Authorization: 'Bearer ' + token },
@@ -343,5 +361,8 @@ document.querySelector('#logout-button').addEventListener('click', async event =
   document.body.classList.remove('authenticated');
   setAuthMode(true);
   if (recoveryToken) setRecoveryMode(true);
-  else if (recoveryLink) document.querySelector('#auth-error').textContent = 'Request a new password reset link.';
+  else {
+    void authCaptcha.show();
+    if (recoveryLink) document.querySelector('#auth-error').textContent = 'Request a new password reset link.';
+  }
 })();

@@ -317,6 +317,7 @@ async function signOutTeacher() {
   }).catch(() => {});
 }
 
+void authCaptcha.show();
 $('#teacher-login').addEventListener('submit', async event => {
   event.preventDefault();
   const button = event.submitter || $('#teacher-login .primary');
@@ -324,12 +325,22 @@ $('#teacher-login').addEventListener('submit', async event => {
   button.disabled = true;
   showError('');
   try {
-    const response = await teacherAuth('token?grant_type=password', { method: 'POST', body: JSON.stringify({ email: $('#teacher-email').value.trim().toLowerCase(), password: $('#teacher-password').value }) });
+    const captcha = authCaptcha.payload(showError);
+    if (!captcha) return;
+    const response = await teacherAuth('token?grant_type=password', {
+      method: 'POST',
+      body: JSON.stringify({ email: $('#teacher-email').value.trim().toLowerCase(), password: $('#teacher-password').value, ...captcha }),
+    });
+    if (await isCaptchaRejection(response)) {
+      showError(captchaRetryMessage);
+      return;
+    }
     if (!response.ok) throw Error('Sign-in denied');
     teacherSession = await response.json();
     $('#teacher-password').value = '';
     await loadGroups();
     if (!await loadStudents()) throw Error('Roster unavailable');
+    authCaptcha.hide();
     $('#teacher-auth').hidden = true;
     $('#teacher-dashboard').hidden = false;
   } catch {

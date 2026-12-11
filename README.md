@@ -147,6 +147,18 @@ In Supabase, keep email confirmation enabled and unused OAuth providers and
 manual linking disabled. Keep the Auth site URL on the official HTTPS origin.
 For a separate development project, use its own approved redirect URLs.
 The browser normalizes account-specific messages, while the hosted Auth API
-controls HTTP status codes and rate limits. CAPTCHA requires a provider site
-key and a server-side secret. Wire the widget into each supported form and test
-it before enabling enforcement in the dashboard.
+controls HTTP status codes and rate limits.
+
+#### CAPTCHA rollout
+
+Create a Cloudflare Turnstile Managed widget restricted to
+`linguapath-english.github.io`. Set the public site key in `auth-captcha.js`
+and update that script's version in the student, teacher, and admin pages.
+An empty site key leaves the widget inactive. After GitHub Pages serves the
+configured widget on all three pages, enable **CAPTCHA protection** in
+Supabase Auth → Attack Protection. Select Turnstile and save the widget's
+secret there. Only the public site key belongs in the repository.
+
+Run `node tests/auth-signup.cjs` and verify the deployed sign-in, signup,
+confirmation resend, and reset-email flows with controlled test accounts.
+Already-issued reset links and session refreshes don't require a challenge.

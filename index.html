@@ -6,7 +6,7 @@
   <meta name="description" content="LinguaPath — a calmer way to build exam-ready English habits." />
   <title>LinguaPath · Your daily English practice</title>
   <link rel="icon" type="image/svg+xml" href="linguapath-icon.svg?v=20261006-1" />
-  <link rel="stylesheet" href="style.css?v=cleanup-1" />
+  <link rel="stylesheet" href="style.css?v=captcha-1" />
   <link rel="stylesheet" href="improvements.css?v=20261207-2" />
   <link rel="stylesheet" href="liquid-navigation.css?v=20261207-2" />
   <link rel="stylesheet" href="achievements.css?v=20261207-2" />
@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="frosted-glass.css?v=20261207-1" />
 </head>
 <body>
-  <section class="auth-screen" id="auth-screen"><div class="auth-card"><div class="brand"><img class="brand-mark" src="linguapath-icon.svg?v=20261006-1" width="34" height="34" alt="" /><span>linguapath</span></div><p class="eyebrow">Your learning space</p><h1 id="auth-title">Welcome back</h1><p class="muted" id="auth-subtitle">Log in to continue your saved practice.</p><form id="auth-form" method="post"><label id="auth-email-label">Email<input id="auth-username" type="email" autocomplete="email" required /></label><label>Password<input id="auth-password" type="password" autocomplete="current-password" required minlength="6" /></label><label id="auth-confirm-label" hidden>Confirm password<input id="auth-confirm-password" type="password" autocomplete="new-password" minlength="6" /></label><button class="primary full" id="auth-submit">Log in</button></form><button class="text-button auth-reset" id="forgot-password" type="button">Forgot your password?</button><button class="text-button auth-reset" id="resend-confirmation" type="button" hidden>Resend confirmation email</button><p class="auth-error" id="auth-error" role="status" aria-live="polite"></p><button class="text-button auth-toggle" id="auth-toggle" type="button">Need an account? Create one</button><p class="muted" style="font-size:13px;margin-top:18px"><a class="profile-link" href="privacy.html">Privacy &amp; Help</a></p></div></section>
+  <section class="auth-screen" id="auth-screen"><div class="auth-card"><div class="brand"><img class="brand-mark" src="linguapath-icon.svg?v=20261006-1" width="34" height="34" alt="" /><span>linguapath</span></div><p class="eyebrow">Your learning space</p><h1 id="auth-title">Welcome back</h1><p class="muted" id="auth-subtitle">Log in to continue your saved practice.</p><form id="auth-form" method="post"><label id="auth-email-label">Email<input id="auth-username" type="email" autocomplete="email" required /></label><label>Password<input id="auth-password" type="password" autocomplete="current-password" required minlength="6" /></label><label id="auth-confirm-label" hidden>Confirm password<input id="auth-confirm-password" type="password" autocomplete="new-password" minlength="6" /></label><div data-auth-captcha hidden></div><button class="primary full" id="auth-submit">Log in</button></form><button class="text-button auth-reset" id="forgot-password" type="button">Forgot your password?</button><button class="text-button auth-reset" id="resend-confirmation" type="button" hidden>Resend confirmation email</button><p class="auth-error" id="auth-error" role="status" aria-live="polite"></p><button class="text-button auth-toggle" id="auth-toggle" type="button">Need an account? Create one</button><p class="muted" style="font-size:13px;margin-top:18px"><a class="profile-link" href="privacy.html">Privacy &amp; Help</a></p></div></section>
   <div class="shell">
     <div class="shell-scroll">
     <header class="topbar"><a class="brand" href="#today"><img class="brand-mark" src="linguapath-icon.svg?v=20261006-1" width="34" height="34" alt="" /><span>linguapath</span></a><div class="header-actions"><div class="sync-control"><span id="sync-status" class="sync-status" role="status" aria-live="polite">Loading progress…</span><button id="sync-retry" class="sync-retry" type="button" hidden>Retry</button></div><span class="streak">🔥 7 day streak</span><button class="icon-button" id="theme-toggle" aria-label="Toggle dark mode">☾</button><div class="profile-menu"><button class="avatar-button" id="profile-menu-toggle" aria-label="Open profile menu" aria-expanded="false">ES</button><div class="profile-popout" id="profile-popout"><a class="profile-link" href="privacy.html">Privacy &amp; Help</a><a class="profile-link" href="teacher.html">Teacher progress</a><button id="logout-button" type="button">Log out</button><button id="reset-progress-button" type="button">Reset my progress</button></div></div></div></header>
@@ -114,7 +114,8 @@
   <script src="improvements.js?v=question-sets-1"></script>
   <script src="ambient-background.js?v=particles-1"></script>
   <script src="progress-sync.js?v=20261018-1"></script>
-  <script src="supabase-auth.js?v=auth-hardening-1"></script>
+  <script src="auth-captcha.js?v=captcha-1"></script>
+  <script src="supabase-auth.js?v=captcha-1"></script>
   <script src="sync-indicator.js?v=20261013-1"></script>
   <script src="interface.js?v=question-sets-1"></script>
   <script src="writing.js?v=20261014-5"></script>
