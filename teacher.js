@@ -309,19 +309,35 @@ function exportStudents() {
   showMessage('Student report downloaded.');
 }
 
+async function signOutTeacher() {
+  const accessToken = teacherSession?.access_token;
+  teacherSession = null;
+  if (accessToken) await teacherAuth('logout?scope=local', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + accessToken },
+  }).catch(() => {});
+}
+
 $('#teacher-login').addEventListener('submit', async event => {
   event.preventDefault();
+  const button = event.submitter || $('#teacher-login .primary');
+  if (button.disabled) return;
+  button.disabled = true;
   showError('');
   try {
     const response = await teacherAuth('token?grant_type=password', { method: 'POST', body: JSON.stringify({ email: $('#teacher-email').value.trim().toLowerCase(), password: $('#teacher-password').value }) });
-    const result = await response.json();
-    if (!response.ok) { showError(result.error_description || 'The teacher login could not be completed.'); return; }
-    teacherSession = result;
+    if (!response.ok) throw Error('Sign-in denied');
+    teacherSession = await response.json();
     $('#teacher-password').value = '';
     await loadGroups();
-    if (await loadStudents()) { $('#teacher-auth').hidden = true; $('#teacher-dashboard').hidden = false; }
-    else showError($('#teacher-dashboard-message').textContent);
-  } catch (error) { showError(error.message || 'Could not connect to Supabase.'); }
+    if (!await loadStudents()) throw Error('Roster unavailable');
+    $('#teacher-auth').hidden = true;
+    $('#teacher-dashboard').hidden = false;
+  } catch {
+    await signOutTeacher();
+    showError('Could not sign in. Check your credentials and teacher access.');
+  } finally {
+    button.disabled = false;
+  }
 });
 $('#teacher-group').addEventListener('change', event => {
   groupId = event.target.value;
@@ -413,7 +429,8 @@ $('#teacher-delete-submit').addEventListener('click', async () => {
   } catch { $('#teacher-delete-error').textContent = 'Could not connect to Supabase. No account was deleted.'; }
 });
 
-$('#teacher-logout').addEventListener('click', async () => {
-  try { if (teacherSession) await teacherAuth('logout', { method: 'POST', headers: { Authorization: `Bearer ${teacherSession.access_token}` } }); }
-  finally { teacherSession = null; location.reload(); }
+$('#teacher-logout').addEventListener('click', async event => {
+  event.currentTarget.disabled = true;
+  try { await signOutTeacher(); }
+  finally { location.reload(); }
 });

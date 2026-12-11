@@ -213,11 +213,14 @@ end $$;
 create function public.admin_enable_teacher(teacher_email text)
 returns uuid language plpgsql security definer set search_path = ''
 as $$
-declare teacher_id uuid;
+declare teacher_id uuid; can_grant boolean;
 begin
   if not public.site_is_admin() then raise exception 'Admin access required' using errcode = '42501'; end if;
-  select id into teacher_id from auth.users where lower(email) = lower(btrim(teacher_email)) limit 1 for update;
+  select id, email_confirmed_at is not null or (invited_at is not null and coalesce(encrypted_password, '') = '')
+    into teacher_id, can_grant
+    from auth.users where lower(email) = lower(btrim(teacher_email)) limit 1 for update;
   if teacher_id is null then return null; end if;
+  if not can_grant then raise exception 'Ask this account holder to confirm their email before granting teacher access'; end if;
   if exists (select 1 from public.group_students where student_id = teacher_id) then
     raise exception 'Remove this account from its student group before granting teacher access';
   end if;

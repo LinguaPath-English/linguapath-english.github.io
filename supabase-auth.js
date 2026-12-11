@@ -1,7 +1,12 @@
 const SUPABASE_URL='https://hkqjmbitooohvzjrpqwl.supabase.co';
 const SUPABASE_KEY='sb_publishable_pPQjL-x6W5jMPmZomRNSGg_bdpcex76';
 const CLOUD_SESSION_KEY='linguapath-cloud-session';
-let cloudSession=JSON.parse(localStorage.getItem(CLOUD_SESSION_KEY)||'null');
+let cloudSession = null;
+try {
+  cloudSession = JSON.parse(localStorage.getItem(CLOUD_SESSION_KEY) || 'null');
+} catch {
+  localStorage.removeItem(CLOUD_SESSION_KEY);
+}
 const syncClient = crypto.randomUUID();
 let syncSequence = 0, capturedProgress = null, cloudSaveQueue = Promise.resolve();
 const outboxPrefix = userId => 'linguapath-outbox:' + userId + ':';
@@ -15,13 +20,25 @@ const captureProgress = state => {
 };
 const authHeaders=token=>({apikey:SUPABASE_KEY,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})});
 const authRequest=(path,options={})=>fetch(SUPABASE_URL+'/auth/v1/'+path,{...options,headers:{...authHeaders(),...(options.headers||{})}});
+const AUTH_SITE_URL = 'https://linguapath-english.github.io/';
 function authEmailPath(action) {
-  const redirect = window.lpGroupAuthRedirect;
-  return redirect ? action + '?redirect_to=' + encodeURIComponent(redirect) : action;
+  const redirect = new URL(AUTH_SITE_URL);
+  if (action === 'signup' || action === 'resend') {
+    const code = new URLSearchParams(location.search).get('join');
+    if (code && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(code)) {
+      redirect.searchParams.set('join', code);
+    }
+  }
+  return action + '?redirect_to=' + encodeURIComponent(redirect.href);
 }
-let recoveryToken='';
-const recoveryParams=new URLSearchParams(location.hash.replace(/^#/,''));
-if(recoveryParams.get('type')==='recovery')recoveryToken=recoveryParams.get('access_token')||'';
+
+let recoveryToken = '';
+const recoveryParams = new URLSearchParams(location.hash.slice(1));
+const recoveryLink = recoveryParams.get('type') === 'recovery';
+if (recoveryLink) recoveryToken = recoveryParams.get('access_token') || '';
+if (recoveryLink || recoveryParams.has('access_token') || recoveryParams.has('refresh_token')) {
+  history.replaceState(history.state, '', location.pathname + location.search);
+}
 const setRecoveryMode=enabled=>{
   document.querySelector('#auth-email-label').hidden=enabled;
   document.querySelector('#auth-username').required=!enabled;
@@ -181,64 +198,150 @@ window.addEventListener('focus', () => {
   window.lpCloudPending = window.lpSaveProgress(st);
 });
 
-authForm.addEventListener('submit',async e=>{
-  e.preventDefault();e.stopImmediatePropagation();
-  if(recoveryToken){
-    const password=document.querySelector('#auth-password').value,confirmation=document.querySelector('#auth-confirm-password').value;
-    if(password.length<6||password!==confirmation){document.querySelector('#auth-error').textContent='Passwords must match and contain at least 6 characters.';return}
-    const response=await fetch(SUPABASE_URL+'/auth/v1/user',{method:'PUT',headers:authHeaders(recoveryToken),body:JSON.stringify({password})});
-    if(!response.ok){document.querySelector('#auth-error').textContent='That reset link has expired. Request a new one and try again.';return}
-    recoveryToken='';history.replaceState(null,'',location.pathname+location.search);authForm.reset();setRecoveryMode(false);setAuthMode(true);document.querySelector('#auth-error').textContent='Password updated. You can now log in.';return;
-  }
-  const email=document.querySelector('#auth-username').value.trim().toLowerCase(),password=document.querySelector('#auth-password').value;document.querySelector('#auth-error').textContent='';
-  if (!loginMode && password !== document.querySelector('#auth-confirm-password').value) { document.querySelector('#auth-error').textContent='Passwords must match.'; return; }
-  const response=loginMode?await authRequest('token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})}):await authRequest(authEmailPath('signup'),{method:'POST',body:JSON.stringify({email,password})});
-  const result=await response.json();
-  if(!response.ok){document.querySelector('#auth-error').textContent=result.error_description||result.msg||result.message||'Unable to access your account.';return}
-  if(result.access_token){cloudSession={...result,expires_at:result.expires_at||Math.floor(Date.now()/1000)+result.expires_in};localStorage.setItem(CLOUD_SESSION_KEY,JSON.stringify(cloudSession));await loadCloudUser(result.user)}else {
-    setAuthMode(true);
-    document.querySelector('#auth-password').value='';
-    document.querySelector('#auth-confirm-password').value='';
-    document.querySelector('#forgot-password').hidden=false;
-    document.querySelector('#auth-title').textContent='Check your email';
-    document.querySelector('#auth-subtitle').textContent='If your account needs confirmation, open the LinguaPath email and click the confirmation link. Then return here and log in. Check spam or junk if you don’t see it.';
-  }
-},true);
-authToggle.addEventListener('click',()=>setTimeout(()=>document.querySelector('#forgot-password').hidden=!loginMode,0));
-const resendConfirmation = document.querySelector('#resend-confirmation');
-resendConfirmation.hidden = false;
-resendConfirmation.addEventListener('click', async () => {
-  const emailField = document.querySelector('#auth-username');
+let authPending = false;
+
+async function runAuthAction(button, action) {
+  if (authPending) return;
+  authPending = true;
+  button.disabled = true;
   const feedback = document.querySelector('#auth-error');
-  if (!emailField.reportValidity()) return;
-  const email = emailField.value.trim().toLowerCase();
-  resendConfirmation.disabled = true;
-  feedback.textContent = 'Requesting a confirmation email…';
+  feedback.textContent = '';
   try {
-    const response = await authRequest(authEmailPath('resend'), {
-      method: 'POST',
-      body: JSON.stringify({ type: 'signup', email }),
-    });
-    if (response.status === 429) {
-      feedback.textContent = 'Please wait a minute before requesting another email.';
-    } else if (!response.ok) {
-      feedback.textContent = 'Could not request a confirmation email. Try again shortly.';
-    } else {
-      feedback.textContent = 'If this account needs confirmation, check your inbox and spam folder. If you’ve already confirmed, you can log in.';
-    }
+    await action(feedback);
   } catch {
     feedback.textContent = 'Could not connect. Check your connection and try again.';
   } finally {
-    resendConfirmation.disabled = false;
+    authPending = false;
+    button.disabled = false;
   }
-});
-document.querySelector('#forgot-password').addEventListener('click',async()=>{
-  const email=document.querySelector('#auth-username').value.trim().toLowerCase();
-  if(!email){document.querySelector('#auth-error').textContent='Enter your account email first.';document.querySelector('#auth-username').focus();return}
-  const response=await authRequest('recover',{method:'POST',body:JSON.stringify({email,redirect_to:location.origin+location.pathname})});
-  document.querySelector('#auth-error').textContent=response.ok?'If that account exists, a password-reset email is on its way.':'We could not send the reset email. Check the address and try again.';
-});
+}
 
-document.querySelector('#logout-button').addEventListener('click',async e=>{e.preventDefault();e.stopImmediatePropagation();if(window.lpCloudPending)await window.lpCloudPending;if(cloudSession?.access_token)await authRequest('logout',{method:'POST',headers:{Authorization:'Bearer '+cloudSession.access_token}});cloudSession=null;window.__lpCloudUser=null;window.lpCloudReady=false;window.lpCloudLastSavedAt=null;window.dispatchEvent(new Event('lp:cloud-signed-out'));localStorage.removeItem(CLOUD_SESSION_KEY);session=null;localStorage.removeItem(SESSION_KEY);authScreen.classList.remove('hidden');document.body.classList.remove('authenticated');authForm.reset();capturedProgress=null;setAuthMode(true)},true);
+function showConfirmationInstructions() {
+  setAuthMode(true);
+  document.querySelector('#auth-password').value = '';
+  document.querySelector('#auth-confirm-password').value = '';
+  document.querySelector('#auth-title').textContent = 'Check your email';
+  document.querySelector('#auth-subtitle').textContent = 'If your account needs confirmation, open the LinguaPath email and click the confirmation link. Then return here and log in. Check spam or junk if you don’t see it.';
+}
 
-(async()=>{if(recoveryToken){window.__lpCloudUser=null;session=null;localStorage.removeItem(SESSION_KEY);authScreen.classList.remove('hidden');document.body.classList.remove('authenticated');setRecoveryMode(true)}else if(cloudSession?.user&&cloudSession?.access_token)await loadCloudUser(cloudSession.user);else{window.__lpCloudUser=null;session=null;localStorage.removeItem(SESSION_KEY);authScreen.classList.remove('hidden');document.body.classList.remove('authenticated');setAuthMode(true);document.querySelector('#forgot-password').hidden=false}})();
+authForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  await runAuthAction(document.querySelector('#auth-submit'), async feedback => {
+    const password = document.querySelector('#auth-password').value;
+    const confirmation = document.querySelector('#auth-confirm-password').value;
+    if ((recoveryToken || !loginMode) && password !== confirmation) {
+      feedback.textContent = 'Passwords must match.';
+      return;
+    }
+    if (recoveryToken) {
+      const response = await authRequest('user', {
+        method: 'PUT', headers: { Authorization: 'Bearer ' + recoveryToken },
+        body: JSON.stringify({ password }),
+      });
+      if (!response.ok) {
+        feedback.textContent = 'Could not update your password. Check the password requirements or request a new reset link.';
+        return;
+      }
+      const token = recoveryToken;
+      recoveryToken = '';
+      authForm.reset();
+      setRecoveryMode(false);
+      setAuthMode(true);
+      feedback.textContent = 'Password updated. You can now log in.';
+      await authRequest('logout?scope=local', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + token },
+      }).catch(() => {});
+      return;
+    }
+
+    const email = document.querySelector('#auth-username').value.trim().toLowerCase();
+    const signingIn = loginMode;
+    const response = await authRequest(signingIn ? 'token?grant_type=password' : authEmailPath('signup'), {
+      method: 'POST', body: JSON.stringify({ email, password }),
+    });
+    if (!signingIn) {
+      if (response.status >= 500) {
+        feedback.textContent = 'Account creation is temporarily unavailable. Try again shortly.';
+      } else {
+        showConfirmationInstructions();
+      }
+      return;
+    }
+    if (!response.ok) {
+      feedback.textContent = 'Could not sign in. Check your email and password, or use password reset.';
+      return;
+    }
+    const result = await response.json();
+    if (!result.access_token || !result.user) throw Error('Incomplete session');
+    cloudSession = { ...result, expires_at: result.expires_at || Math.floor(Date.now() / 1000) + result.expires_in };
+    localStorage.setItem(CLOUD_SESSION_KEY, JSON.stringify(cloudSession));
+    await loadCloudUser(result.user);
+  });
+}, true);
+
+function bindEmailAction(id, action, message) {
+  const button = document.querySelector('#' + id);
+  button.addEventListener('click', async () => {
+    const emailField = document.querySelector('#auth-username');
+    if (!emailField.reportValidity()) return;
+    await runAuthAction(button, async feedback => {
+      const email = emailField.value.trim().toLowerCase();
+      const response = await authRequest(authEmailPath(action), {
+        method: 'POST',
+        body: JSON.stringify(action === 'resend' ? { type: 'signup', email } : { email }),
+      });
+      feedback.textContent = response.status >= 500 ? 'Email requests are temporarily unavailable. Try again shortly.' : message;
+    });
+  });
+}
+
+document.querySelector('#resend-confirmation').hidden = false;
+bindEmailAction('resend-confirmation', 'resend', 'If this account needs confirmation, check your inbox and spam folder. If you’ve already confirmed, you can log in.');
+bindEmailAction('forgot-password', 'recover', 'If the account is eligible, a password reset email will arrive shortly. Check your inbox and spam folder.');
+
+document.querySelector('#logout-button').addEventListener('click', async event => {
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  await runAuthAction(event.currentTarget, async () => {
+    const token = cloudSession?.access_token;
+    try {
+      await window.lpCloudPending;
+    } finally {
+      cloudSession = null;
+      window.__lpCloudUser = null;
+      window.lpCloudReady = false;
+      window.lpCloudLastSavedAt = null;
+      localStorage.removeItem(CLOUD_SESSION_KEY);
+      localStorage.removeItem(SESSION_KEY);
+      session = null;
+      capturedProgress = null;
+      authScreen.classList.remove('hidden');
+      document.body.classList.remove('authenticated');
+      authForm.reset();
+      setAuthMode(true);
+      window.dispatchEvent(new Event('lp:cloud-signed-out'));
+      if (token) await authRequest('logout?scope=local', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + token },
+      }).catch(() => {});
+    }
+  });
+}, true);
+
+(async () => {
+  if (recoveryLink) {
+    cloudSession = null;
+    localStorage.removeItem(CLOUD_SESSION_KEY);
+  } else if (cloudSession?.user && cloudSession?.access_token) {
+    await loadCloudUser(cloudSession.user);
+    return;
+  }
+  window.__lpCloudUser = null;
+  session = null;
+  localStorage.removeItem(SESSION_KEY);
+  authScreen.classList.remove('hidden');
+  document.body.classList.remove('authenticated');
+  setAuthMode(true);
+  if (recoveryToken) setRecoveryMode(true);
+  else if (recoveryLink) document.querySelector('#auth-error').textContent = 'Request a new password reset link.';
+})();

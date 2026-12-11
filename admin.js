@@ -43,6 +43,7 @@ async function request(path, body, token = session?.access_token) {
     body: JSON.stringify(body),
   });
   const result = await response.json().catch(() => null);
+  if (!response.ok && path.startsWith('/auth/v1/')) throw Error('Could not sign in. Check your credentials or sign in again.');
   if (!response.ok) throw Error(result?.message || result?.error_description || 'Request failed. Try again.');
   return result;
 }
@@ -262,19 +263,29 @@ $('admin-login').onsubmit = event => {
   run(event.submitter, async () => {
     const credentials = {email: form.elements.email.value.trim(), password: form.elements.password.value};
     form.elements.password.value = '';
-    session = await request('/auth/v1/token?grant_type=password', credentials, null);
     try {
+      session = await request('/auth/v1/token?grant_type=password', credentials, null);
       await refresh('Signed in.');
-    } catch (error) {
-      session = null;
-      throw error;
+    } catch {
+      await signOutAdmin();
+      throw Error('Could not sign in. Check your credentials and admin access.');
     }
     $('admin-login-panel').hidden = true;
     $('admin-dashboard').hidden = false;
     showSection(true);
   });
 };
-$('admin-sign-out').onclick = () => location.reload();
+async function signOutAdmin() {
+  const accessToken = session?.access_token;
+  session = null;
+  if (accessToken) await request('/auth/v1/logout?scope=local', {}, accessToken).catch(() => {});
+}
+
+$('admin-sign-out').onclick = async event => {
+  event.currentTarget.disabled = true;
+  try { await signOutAdmin(); }
+  finally { location.reload(); }
+};
 $('invite-teacher').onsubmit = event => {
   event.preventDefault();
   const form = event.currentTarget;

@@ -1,5 +1,5 @@
 const params = new URLSearchParams(location.hash.slice(1));
-const token = params.get('type') === 'invite' ? params.get('access_token') : null;
+let token = params.get('type') === 'invite' ? params.get('access_token') : null;
 history.replaceState(null, '', location.pathname);
 const form = document.getElementById('teacher-setup');
 const status = document.getElementById('setup-message');
@@ -28,6 +28,12 @@ form.addEventListener('submit', async event => {
     form.reset();
     form.hidden = true;
     status.textContent = 'Password saved. You can now sign in as a teacher.';
+    const inviteToken = token;
+    token = null;
+    await fetch('https://hkqjmbitooohvzjrpqwl.supabase.co/auth/v1/logout?scope=local', {
+      method: 'POST',
+      headers: { apikey: 'sb_publishable_pPQjL-x6W5jMPmZomRNSGg_bdpcex76', Authorization: 'Bearer ' + inviteToken },
+    }).catch(() => {});
   } catch (error) {
     status.textContent = error.message;
   } finally {

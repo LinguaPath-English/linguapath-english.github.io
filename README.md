@@ -47,7 +47,7 @@ The site uses Supabase Auth and the `student_progress` table to keep each signed
 1. Create a Supabase project.
 2. In the Supabase SQL Editor, run [`supabase.sql`](supabase.sql) to create the progress table and row-level security policies.
 3. In `supabase-auth.js`, set `SUPABASE_URL` and `SUPABASE_KEY` to your project URL and **publishable** key.
-4. Enable email sign-in in Supabase Auth. Configure the site URL and allowed redirect URLs for your deployed site (and `http://localhost:8000` for local testing). Password recovery uses the same site URL.
+4. Enable email sign-in in Supabase Auth. Configure the site URL and allowed redirect URLs for your deployed site. The browser uses the fixed official LinguaPath origin for auth email redirects.
 5. Deploy the site and test account creation, sign-in, sign-out, password recovery, and progress syncing.
 6. For a fresh group-enabled project, create and confirm the owner account first.
    Apply `teacher-delete.sql` and `classroom.sql`, then run `groups.sql` with
@@ -136,3 +136,17 @@ Keep the skill, tier, and number of existing questions stable so saved progress 
    two test groups before adding real teacher accounts. To rerun the SQL
    isolation test, use `tests/group-isolation.sql` in a disposable database
    initialized with the owner UUID used by that test.
+
+### Auth hardening
+
+On an existing group-enabled project, apply `auth-grants.sql` to require a
+confirmed account before promoting an existing student. Pending staff invites
+are allowed only when issued by Auth and the account has no password set.
+
+In Supabase, keep email confirmation enabled and unused OAuth providers and
+manual linking disabled. Keep the Auth site URL on the official HTTPS origin.
+For a separate development project, use its own approved redirect URLs.
+The browser normalizes account-specific messages, while the hosted Auth API
+controls HTTP status codes and rate limits. CAPTCHA requires a provider site
+key and a server-side secret. Wire the widget into each supported form and test
+it before enabling enforcement in the dashboard.

@@ -3,73 +3,83 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '..', 'supabase-auth.js'), 'utf8');
-const handler = source.slice(source.indexOf("authForm.addEventListener('submit'"), source.indexOf("authToggle.addEventListener('click'"));
-const emailPath = source.slice(source.indexOf('function authEmailPath'), source.indexOf('let recoveryToken'));
-const resend = source.slice(source.indexOf('const resendConfirmation'), source.indexOf("document.querySelector('#forgot-password').addEventListener"));
+const redirectCode = source.slice(source.indexOf('const AUTH_SITE_URL'), source.indexOf('const setRecoveryMode'));
+const handlers = source.slice(source.indexOf('let authPending'), source.indexOf("document.querySelector('#logout-button')"));
+const group = '01234567-89ab-4def-8123-456789abcdef';
+const official = 'https://linguapath-english.github.io/';
 
-async function check(ok, result, redirect) {
-  const fields = Object.fromEntries(['auth-username', 'auth-password', 'auth-confirm-password', 'auth-error', 'forgot-password', 'auth-title', 'auth-subtitle'].map(id => [id, { value: '', textContent: '', hidden: false }]));
-  fields['auth-username'].value = 'learner@example.com';
+function setup({ search = '', hash = '', status = 200, loginMode = false, result = {} } = {}) {
+  const fields = Object.fromEntries(['auth-username', 'auth-password', 'auth-confirm-password', 'auth-error',
+    'auth-submit', 'auth-title', 'auth-subtitle', 'forgot-password', 'resend-confirmation'].map(id => [id, {
+    value: '', textContent: '', hidden: false, disabled: false, reportValidity: () => true,
+    addEventListener(_, callback) { this.click = callback; },
+  }]));
+  fields['auth-username'].value = 'Learner@Example.com';
   fields['auth-password'].value = fields['auth-confirm-password'].value = 'test-only-password';
-  let submit, loaded = false;
-  const context = { window: { lpGroupAuthRedirect: redirect }, encodeURIComponent, recoveryToken: '', loginMode: false, document: { querySelector: selector => fields[selector.slice(1)] },
-    authForm: { addEventListener: (_, fn) => { submit = fn; } },
-    authRequest: async (route) => { assert.equal(route, redirect ? 'signup?redirect_to=' + encodeURIComponent(redirect) : 'signup'); return { ok, json: async () => result }; },
-    setAuthMode: login => { context.loginMode = login; fields['auth-error'].textContent = ''; },
-    localStorage: { setItem() {} }, CLOUD_SESSION_KEY: 'test', cloudSession: null,
-    loadCloudUser: async () => { loaded = true; }, Date };
-  vm.runInNewContext(emailPath + handler, context);
-  await submit({ preventDefault() {}, stopImmediatePropagation() {} });
-  return { fields, context, loaded };
-}
-
-async function checkResend(status, valid = true) {
-  let click;
-  let calls = 0;
-  const button = { hidden: true, addEventListener: (_, callback) => { click = callback; } };
-  const feedback = {};
-  const email = { value: 'Learner@Example.com', reportValidity: () => valid };
-  const redirect = 'https://example.test/?join=code';
-  const fields = { '#resend-confirmation': button, '#auth-error': feedback, '#auth-username': email };
-  vm.runInNewContext(emailPath + resend, {
-    window: { lpGroupAuthRedirect: redirect }, encodeURIComponent,
-    document: { querySelector: selector => fields[selector] },
-    authRequest: async (route, options) => {
-      calls++;
-      assert.equal(button.disabled, true);
-      assert.equal(route, 'resend?redirect_to=' + encodeURIComponent(redirect));
-      assert.deepEqual(JSON.parse(options.body), { type: 'signup', email: 'learner@example.com' });
+  let loaded = false;
+  const requests = [];
+  const history = { replaceState(_, __, url) { this.url = url; } };
+  const context = {
+    URL, URLSearchParams, encodeURIComponent, location: { origin: 'https://untrusted.example', pathname: '/', search, hash }, history,
+    loginMode, document: { querySelector: selector => fields[selector.slice(1)] },
+    authForm: { addEventListener(_, fn) { this.submit = fn; }, reset() {} },
+    async authRequest(route, options) {
+      requests.push({ route, options });
       if (!status) throw Error('Offline');
-      return { status, ok: status === 200 };
+      return { status, ok: status === 200, json: async () => result };
     },
-  });
-  assert.equal(button.hidden, false);
-  await click();
-  assert.equal(calls, valid ? 1 : 0);
-  assert.equal(!!button.disabled, false);
-  return feedback.textContent;
+    setAuthMode(login) { context.loginMode = login; fields['auth-error'].textContent = ''; },
+    setRecoveryMode() {}, localStorage: { setItem() {} }, CLOUD_SESSION_KEY: 'test', cloudSession: null,
+    loadCloudUser: async () => { loaded = true; }, Date,
+  };
+  vm.runInNewContext(redirectCode + handlers, context);
+  return { fields, context, requests, history, loaded: () => loaded,
+    submit: () => context.authForm.submit({ preventDefault() {}, stopImmediatePropagation() {} }) };
 }
 
 (async () => {
-  const success = await check(true, { user: { id: 'test' } });
-  assert.equal(success.context.loginMode, true);
-  assert.equal(success.fields['auth-title'].textContent, 'Check your email');
-  assert.match(success.fields['auth-subtitle'].textContent, /confirmation link.*return here and log in.*spam or junk/);
-  assert.equal(success.fields['auth-password'].value, '');
-  assert.equal(success.fields['auth-confirm-password'].value, '');
-  assert.equal(success.fields['auth-username'].value, 'learner@example.com');
-  assert.equal(success.fields['auth-error'].textContent, '');
-  assert.equal(success.loaded, false);
-  const invite = await check(true, { user: { id: 'test' } }, 'https://example.test/?join=code');
-  assert.equal(invite.fields['auth-title'].textContent, 'Check your email');
-  const failure = await check(false, { message: 'Email rate limit exceeded' });
-  assert.equal(failure.context.loginMode, false);
-  assert.equal(failure.fields['auth-error'].textContent, 'Email rate limit exceeded');
-  assert.equal((await check(true, { access_token: 'fake', user: { id: 'test' } })).loaded, true);
-  assert.match(await checkResend(200), /If this account needs confirmation/);
-  assert.match(await checkResend(429), /wait a minute/);
-  assert.match(await checkResend(500), /Could not request/);
-  assert.match(await checkResend(0), /Could not connect/);
-  assert.equal(await checkResend(200, false), undefined);
-  console.log('Signup confirmation instructions, login transition, errors, and immediate-session behavior passed.');
+  for (const status of [200, 400, 422, 429]) {
+    const attempt = setup({ status, search: '?join=' + group });
+    await attempt.submit();
+    assert.equal(attempt.fields['auth-title'].textContent, 'Check your email');
+    assert.match(attempt.fields['auth-subtitle'].textContent, /confirmation link.*return here and log in/);
+    assert.equal(attempt.fields['auth-password'].value, '');
+    assert.equal(attempt.requests[0].route, 'signup?redirect_to=' + encodeURIComponent(official + '?join=' + group));
+    assert.equal(attempt.loaded(), false);
+  }
+  for (const [button, route] of [['resend-confirmation','resend'], ['forgot-password','recover']]) {
+    const outputs = [];
+    for (const status of [200, 400, 422, 429]) {
+      const attempt = setup({ status, search: '?join=' + group });
+      await attempt.fields[button].click();
+      const redirect = route === 'resend' ? official + '?join=' + group : official;
+      assert.equal(attempt.requests[0].route, route + '?redirect_to=' + encodeURIComponent(redirect));
+      assert.equal(JSON.parse(attempt.requests[0].options.body).email, 'learner@example.com');
+      outputs.push(attempt.fields['auth-error'].textContent);
+    }
+    assert.equal(new Set(outputs).size, 1);
+  }
+  const invalid = setup({ search: '?join=https://untrusted.example/' });
+  await invalid.submit();
+  assert.equal(invalid.requests[0].route, 'signup?redirect_to=' + encodeURIComponent(official));
+  const errors = [];
+  for (const status of [400, 422, 429]) {
+    const attempt = setup({ status, loginMode: true });
+    await attempt.submit();
+    errors.push(attempt.fields['auth-error'].textContent);
+  }
+  assert.equal(new Set(errors).size, 1);
+  const failed = setup({ status: 0, loginMode: true });
+  await failed.submit();
+  assert.match(failed.fields['auth-error'].textContent, /Could not connect/);
+  assert.equal(failed.fields['auth-submit'].disabled, false);
+  const signedIn = setup({ loginMode: true, result: { access_token: 'fake', user: { id: 'test' } } });
+  await signedIn.submit();
+  assert.equal(signedIn.loaded(), true);
+  const recovery = setup({ hash: '#type=recovery&access_token=test-token&refresh_token=test-refresh' });
+  assert.equal(recovery.history.url, '/');
+  await recovery.submit();
+  assert.equal(recovery.requests[0].options.headers.Authorization, 'Bearer test-token');
+  assert.equal(recovery.requests[1].route, 'logout?scope=local');
+  console.log('Auth redirects, generic feedback, verified signup, login, and recovery passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
