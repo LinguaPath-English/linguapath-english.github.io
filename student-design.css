@@ -23,6 +23,46 @@
 #today .skill-icon svg{width:var(--skill-symbol-size, 24px);height:var(--skill-symbol-size, 24px)}
 #today .skill-card strong{font-size:16px}
 #today .skill-card small{display:none}
+
+body:not(.dark) #today .skill-card {
+  background-color: var(--today-skill-fill);
+  border-color: var(--today-skill-border);
+}
+
+body:not(.dark) #today .skill-card .skill-icon {
+  background: var(--today-skill-tile);
+  border-color: var(--today-skill-border);
+  color: var(--today-skill-ink);
+}
+
+#today .skill-card.listening {
+  --today-skill-fill: #dcebe0;
+  --today-skill-border: #bdcfc1;
+  --today-skill-tile: #cfe2d4;
+  --today-skill-ink: #2f5b46;
+}
+
+#today .skill-card.reading {
+  --today-skill-fill: #e6e1f1;
+  --today-skill-border: #ccc2dd;
+  --today-skill-tile: #ddd4ed;
+  --today-skill-ink: #57446d;
+}
+
+#today .skill-card.writing {
+  --today-skill-fill: #f2e6d1;
+  --today-skill-border: #deccb1;
+  --today-skill-tile: #ecddbf;
+  --today-skill-ink: #714c2d;
+}
+
+#today .skill-card.speaking {
+  --today-skill-fill: #dce9ee;
+  --today-skill-border: #bdcfd9;
+  --today-skill-tile: #d1e3eb;
+  --today-skill-ink: #34596e;
+}
+
 #today .skill-grid{gap:8px}
 #today .momentum{margin-top:14px;padding:14px 16px;border-radius:14px}
 #today :is(.welcome-guide,.lower-grid,.class-assignments,.recall-card){margin-top:14px}
