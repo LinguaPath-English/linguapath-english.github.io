@@ -43,7 +43,7 @@ async function request(path, body, token = session?.access_token) {
     body: JSON.stringify(body),
   });
   const result = await response.json().catch(() => null);
-  if (path === '/auth/v1/token?grant_type=password' && result?.code === 'captcha_failed') return null;
+  if (!response.ok && path === '/auth/v1/token?grant_type=password' && captchaError(result)) return null;
   if (!response.ok && path.startsWith('/auth/v1/')) throw Error('Could not sign in. Check your credentials or sign in again.');
   if (!response.ok) throw Error(result?.message || result?.error_description || 'Request failed. Try again.');
   return result;

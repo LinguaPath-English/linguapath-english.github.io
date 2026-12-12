@@ -67,8 +67,12 @@ const authCaptcha = (() => {
   return { show, hide, payload };
 })();
 
+function captchaError(body) {
+  return (body?.error_code ?? body?.code) === 'captcha_failed';
+}
+
 async function isCaptchaRejection(response) {
-  return !response.ok && (await response.clone().json().catch(() => null))?.code === 'captcha_failed';
+  return !response.ok && captchaError(await response.clone().json().catch(() => null));
 }
 
 const captchaRetryMessage = 'The security check expired or failed. Complete it and try again.';

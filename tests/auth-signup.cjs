@@ -94,7 +94,7 @@ function setup({ search = '', hash = '', status = 200, loginMode = false, result
   assert.equal(recovery.requests[1].route, 'logout?scope=local');
   for (const action of ['sign-in', 'signup', 'forgot-password', 'resend-confirmation']) {
     const attempt = setup({ captcha: true, loginMode: action === 'sign-in', status: 400,
-      result: { code: 'captcha_failed' } });
+      result: { code: 400, error_code: 'captcha_failed' } });
     const submit = () => attempt.fields[action]?.click() ?? attempt.submit();
     await attempt.showCaptcha();
     assert.equal(attempt.widget.options.size, 'compact');
