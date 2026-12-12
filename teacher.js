@@ -210,7 +210,7 @@ $('#teacher-show-qr').addEventListener('click', () => groupAction(async () => {
   const code = await groupRpc('teacher_group_join_link', { target_group: groupId, link_action: 'get' });
   groupControls.groups[groupId] = true;
   renderGroupControls();
-  const link = new URL('./', location.href);
+  const link = new URL('https://linguapath-english.github.io/');
   link.searchParams.set('join', code);
   const qr = qrcode(0, 'M');
   qr.addData(link.href);

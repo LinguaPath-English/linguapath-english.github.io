@@ -4,6 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { staticAssetPath } = require('../scripts/static-assets.cjs');
 const root = path.resolve(__dirname, '..');
+// Only the isolated fixture pages inject inline scripts.
+const fixtureHtml = name => fs.readFileSync(path.join(root, name), 'utf8')
+  .replace(/^ *<meta http-equiv="Content-Security-Policy"[^>]*>\r?\n/m, '');
 const banner = '<div style="padding:8px;background:#ffe6a5;color:#28251b;text-align:center">ISOLATED QA — fictitious accounts; cloud writes disabled</div>';
 const networkGuard = `<script>
 const qaFetch=window.fetch.bind(window),qaAssignments=[{id:'qa-assignment',title:'Listening for Friday',skill:'Listening',target:10,created_at:new Date(Date.now()-86400000).toISOString(),due_at:new Date(Date.now()+86400000).toISOString(),archived:false}];
@@ -48,8 +51,21 @@ if(!localStorage.getItem('achievement-qa-seeded')){
 }
 </script>`;
 http.createServer((request, response) => {
-  const url = new URL(request.url, 'http://127.0.0.1');
-  if (url.pathname === '/qa-admin') {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    response.writeHead(405, { Allow: 'GET, HEAD' }).end();
+    return;
+  }
+  let name;
+  try {
+    // Decode the raw path before any URL parser can normalize dot segments.
+    if (!request.url.startsWith('/')) throw new Error('Invalid request path');
+    name = decodeURIComponent(request.url.split('?')[0].slice(1));
+  } catch {
+    response.writeHead(400).end();
+    return;
+  }
+  const route = '/' + name;
+  if (route === '/qa-admin') {
     const mock = `<script>
       const fixtureOverview={teachers:[{user_id:'owner',email:'owner@example.test',active:true,confirmed:true}],groups:[],students:[{id:'student',email:'student@example.test',group_id:null}],activity:[]};
       const fixtureAssignments=[{id:'legacy-1',title:'Reading homework',skill:'Reading',target:10,due_at:'2027-01-01',group_id:null}];
@@ -67,26 +83,19 @@ http.createServer((request, response) => {
       };
     </script>`;
     response.setHeader('Content-Type','text/html');
-    response.end(fs.readFileSync(path.join(root,'admin.html'),'utf8').replace('</head>',mock+'</head>'));
+    response.end(fixtureHtml('admin.html').replace('</head>',mock+'</head>'));
     return;
   }
-  if (url.pathname === '/qa' || url.pathname === '/qa-teacher' || url.pathname === '/qa-achievements') {
-    const teacher = url.pathname === '/qa-teacher';
-    let html = fs.readFileSync(path.join(root, teacher ? 'teacher.html' : 'index.html'), 'utf8');
+  if (route === '/qa' || route === '/qa-teacher' || route === '/qa-achievements') {
+    const teacher = route === '/qa-teacher';
+    let html = fixtureHtml(teacher ? 'teacher.html' : 'index.html');
     html = html.replace(/(<body[^>]*>)/, '$1' + banner + networkGuard + (teacher ? '' : bootstrap));
-    if (url.pathname === '/qa-achievements') html = html.replace('<script src="script.js', achievementSeed + '<script src="script.js');
+    if (route === '/qa-achievements') html = html.replace('<script src="script.js', achievementSeed + '<script src="script.js');
     html = html.replace(/<script src="supabase-auth.js[^>]*><\/script>/, '');
     if (teacher) html = html.replace('</body>', teacherSeed + '</body>');
     response.setHeader('Content-Type', 'text/html'); response.end(html); return;
   }
-  let name;
-  try {
-    name = decodeURIComponent(url.pathname.slice(1)) || 'index.html';
-  } catch {
-    response.writeHead(400).end();
-    return;
-  }
-  const target = staticAssetPath(name);
+  const target = staticAssetPath(name || 'index.html');
   if (!target) { response.writeHead(404).end(); return; }
   response.setHeader('Content-Type', ({'.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.html':'text/html','.txt':'text/plain'})[path.extname(target)] || 'text/plain');
   response.end(fs.readFileSync(target));

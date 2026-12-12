@@ -162,3 +162,27 @@ secret there. Only the public site key belongs in the repository.
 Run `node tests/auth-signup.cjs` and verify the deployed sign-in, signup,
 confirmation resend, and reset-email flows with controlled test accounts.
 Already-issued reset links and session refreshes don't require a challenge.
+
+### Frontend security
+
+The six public pages enforce page-specific CSP through HTML metadata. Script
+sources are same-origin, plus Cloudflare Turnstile on sign-in pages only.
+Turnstile's loader changes independently and must be loaded from Cloudflare's
+documented URL. The QR library is vendored. The question bank and privacy page pin inline styles by hash. The student,
+teacher, and admin pages permit inline CSS for dynamic styles and Turnstile.
+Inline scripts and evaluation are blocked.
+
+GitHub Pages does not serve custom response headers. To run the header-enabled
+configuration on a Caddy host, stage with `node scripts/static-assets.cjs`, set
+`LINGUAPATH_STATIC_DIR` to the printed directory and
+`LINGUAPATH_SITE_ADDRESS` to the site's address, then run
+`caddy run --config deploy/Caddyfile --adapter caddyfile`. The response policy
+blocks framing and is enforced alongside each page's resource policy. If
+changing the public origin, update Supabase Auth callbacks, invitation CORS and
+redirects, the Turnstile hostname, and the canonical group join URL before cutover.
+
+Supabase production uses the official HTTPS root as its Site URL. The explicit
+redirect list contains the official root, the exact `/teacher-setup.html` URL,
+and the previously approved development root `http://localhost:8000/`.
+Supabase treats the Site URL origin as trusted. The app constructs its URLs
+from that origin and forwards only a valid group UUID where applicable.

@@ -4,6 +4,7 @@ exclude:
   - "*.sql"
   - "**/*.map"
   - "*.cjs"
+  - deploy/
   - scripts/
   - supabase/
   - tests/

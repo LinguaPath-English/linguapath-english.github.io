@@ -73,6 +73,9 @@ function setup({ search = '', hash = '', status = 200, loginMode = false, result
   const invalid = setup({ search: '?join=https://untrusted.example/' });
   await invalid.submit();
   assert.equal(invalid.requests[0].route, 'signup?redirect_to=' + encodeURIComponent(official));
+  const unrelated = setup({ search: '?join=' + group + '&next=https://untrusted.example/&redirect_to=https://untrusted.example/' });
+  await unrelated.submit();
+  assert.equal(unrelated.requests[0].route, 'signup?redirect_to=' + encodeURIComponent(official + '?join=' + group));
   const errors = [];
   for (const status of [400, 422, 429]) {
     const attempt = setup({ status, loginMode: true });

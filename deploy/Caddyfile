@@ -1,0 +1,10 @@
+{$LINGUAPATH_SITE_ADDRESS} {
+	root * {$LINGUAPATH_STATIC_DIR}
+	header {
+		Content-Security-Policy "frame-ancestors 'none'"
+		X-Frame-Options "DENY"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+	file_server
+}
