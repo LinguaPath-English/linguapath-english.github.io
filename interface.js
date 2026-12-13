@@ -169,7 +169,7 @@
     dialog.setAttribute('aria-label', panel.id === 'practice-modal' ? 'Skill practice' : 'Edit profile');
     dialog.tabIndex = -1;
     let wasOpen = false, opener;
-    new MutationObserver(() => {
+    const syncPanel = () => {
       const open = panel.classList.contains('open');
       if (open === wasOpen) return;
       wasOpen = open;
@@ -185,7 +185,9 @@
         if (opener?.isConnected) opener.focus({ preventScroll: true });
         render();
       }
-    }).observe(panel, { attributes: true, attributeFilter: ['class'] });
+    };
+    new MutationObserver(syncPanel).observe(panel, { attributes: true, attributeFilter: ['class'] });
+    syncPanel();
   });
   document.addEventListener('keydown', event => {
     const panel = panels.find(item => item.classList.contains('open'));
