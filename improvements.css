@@ -63,7 +63,7 @@ body:not(.dark) .skill-card small{color:#485c50}
 .achievement-head{gap:12px}.achievement-head .pill{white-space:nowrap}.achievement-grid .achievement.locked{opacity:.8}
 .momentum-panel{padding:24px}.daily-dots{flex-wrap:wrap;flex-shrink:0;margin-top:12px;gap:7px}.daily-dots span{width:15px;height:15px}
 .profile-popout{min-width:200px;top:54px;padding:8px;border-radius:16px;box-shadow:0 14px 40px #10291f24}
-.profile-popout button{min-height:44px}.profile-popout #reset-progress-button{font-weight:500;color:var(--muted);border-top:1px solid var(--line);border-radius:0;margin-top:4px}
+.profile-popout button{min-height:44px}
 .bottom-nav .nav-item{min-height:54px}.nav-item svg{width:21px;height:21px;vertical-align:middle}.nav-item span{margin-bottom:4px;line-height:1}
 .toast{z-index:60;max-width:calc(100vw - 32px);width:max-content;box-shadow:var(--shadow);text-align:center}
 .dark .toast{background:#dceddf;color:#173629}

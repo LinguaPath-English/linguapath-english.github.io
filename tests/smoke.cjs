@@ -67,6 +67,7 @@ async function testTeacher() {
   assert.doesNotMatch(elements['#teacher-rows'].innerHTML, /data-delete-user/);
   vm.runInContext('studentDetailId="student-a";renderStudentDetail()',context);
   assert.match(elements['#teacher-student-detail'].innerHTML,/Writing: 4/);
+  assert.match(elements['#teacher-student-detail'].innerHTML,/Reset progress/);
   assert.doesNotMatch(elements['#teacher-student-detail'].innerHTML,/Delete student account/);
   vm.runInContext('adminAccess=true;renderStudentDetail()',context);
   assert.match(elements['#teacher-student-detail'].innerHTML,/Delete student account/);

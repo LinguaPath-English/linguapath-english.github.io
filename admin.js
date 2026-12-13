@@ -115,6 +115,13 @@ function renderStudents() {
       $('move-student').dispatchEvent(new Event('change'));
       $('move-group').focus();
     }),
+    actionButton('Reset progress', button => {
+      if (!confirm(`Permanently reset practice progress for ${student.email}? Their login and group will be kept.`)) return;
+      run(button, async () => {
+        await rpc('reset_student_progress', { target_user_id: student.id });
+        await refresh('Student progress reset.');
+      });
+    }),
   ]), 'No matching students.');
 }
 

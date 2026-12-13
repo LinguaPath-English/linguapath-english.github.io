@@ -116,7 +116,9 @@ function renderStudentDetail(){
   const row=studentRows.find(r=>r.user_id===studentDetailId);panel.hidden=!row;if(!row){panel.innerHTML='';return}
   const state=row.state||{},week=weeklyPractice(state);
   const trend=week.complete?`${week.current-week.previous>=0?'+':''}${week.current-week.previous} exercises versus the previous 7 days.`:'A full 14 days of recorded history is needed for a fair week-to-week comparison.';
-  const action=!adminAccess||row.user_id===teacherSession?.user?.id?'':`<details class="teacher-account-settings"><summary>Account settings</summary><p>Permanent removal deletes this login and saved progress. Export anything you need first.</p><button class="teacher-delete-button" type="button" data-delete-user="${escapeHtml(row.user_id)}">Delete student account</button></details>`;
+  const action = `<details class="teacher-account-settings"><summary>Account settings</summary>
+    <button class="secondary" type="button" data-reset-student="${escapeHtml(row.user_id)}">Reset progress</button>
+    ${adminAccess ? `<p>Permanent removal deletes this login and saved progress. Export anything you need first.</p><button class="teacher-delete-button" type="button" data-delete-user="${escapeHtml(row.user_id)}">Delete student account</button>` : ''}</details>`;
   panel.innerHTML=`<div class="teacher-detail-header"><div><p class="eyebrow">Student details</p><h2 id="teacher-detail-title" tabindex="-1">${escapeHtml(state.profile?.name||row.email?.split('@')[0]||'Learner')}</h2><p>${escapeHtml(row.email||'')}</p>${studentStatus(row)}</div><button class="secondary" type="button" data-close-student>Close details</button></div><p class="teacher-data-note">Enrolled: ${escapeHtml(formatDate(row.created_at))} · Last exercise: ${escapeHtml(formatDate(state.lastActivityAt))}<br>Last progress received: ${escapeHtml(formatDate(row.updated_at))}. This is not an online/offline indicator.</p><div class="teacher-detail-grid"><section><h3>Last 7 days</h3><p>${week.current} recorded exercises · ${week.correct} correct · ${week.days} practice days</p><p class="teacher-data-note">${trend} Tracking started ${escapeHtml(formatDate(state.practiceTrackingSince))}. Older activity is not reconstructed.</p><h3>Lifetime progress</h3><p>${Number(state.exercisesCompleted)||0} exercises answered. Tier scores below count correct quiz answers, not an assessed proficiency level.</p>${skillOverview(state)}</section><section><h3>Support and review</h3>${reviewOverview(state)}${attentionOverview(state)}<h3>Class assignments</h3>${teacherAssignments.filter(a=>!a.archived).map(a=>{const p=assignmentProgress(a,state);return `<p>${escapeHtml(a.title)}: ${p.count}/${p.target} · ${p.complete?(p.onTime?'Completed':'Completed late'):p.overdue?'Past due':'In progress'}</p>`}).join('')||'<p>No active assignments.</p>'}</section></div><section><h3>Saved writing</h3>${writingOverview(state)||'<p>No writing responses saved.</p>'}</section>${action}`;
 }
 
@@ -393,7 +395,25 @@ function openDelete(event) {
   deleteDialog.showModal();
   $('#teacher-delete-confirm').focus();
 }
-$('#teacher-student-detail')?.addEventListener('click',event=>{
+$('#teacher-student-detail')?.addEventListener('click',async event=>{
+  const reset = event.target.closest('[data-reset-student]');
+  if (reset) {
+    const student = studentRows.find(row => row.user_id === reset.dataset.resetStudent);
+    if (!student || reset.disabled || !confirm(`Permanently reset practice progress for ${student.email}? Their login and group will be kept.`)) return;
+    reset.disabled = true;
+    try {
+      const response = await teacherRpc('reset_student_progress', { target_user_id: student.user_id });
+      if (!response.ok) throw Error('Could not reset progress. Check that the student is still in your group.');
+      const refreshed = await loadStudents();
+      showMessage(refreshed ? 'Student progress reset.' : 'Student progress reset. Refresh to see the latest totals.');
+      $('#teacher-detail-title')?.focus();
+    } catch (error) {
+      showMessage(error.message);
+    } finally {
+      reset.disabled = false;
+    }
+    return;
+  }
   if(event.target.closest('[data-close-student]')){const id=studentDetailId;studentDetailId=null;renderStudentDetail();document.querySelector(`[data-open-student="${CSS.escape(id)}"]`)?.focus();return}
   openDelete(event);
 });

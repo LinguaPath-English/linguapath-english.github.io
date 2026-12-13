@@ -103,7 +103,7 @@ async function loadCloudUser(user){
     restored.state = rows[0]?.state || pending[0].base;
     for (const change of pending) {
       if ((restored.state._syncReceipts?.[change.client] || 0) >= change.sequence) continue;
-      if ((restored.state._resetId || '') !== (change.base._resetId || '') && !change.reset) continue;
+      if ((restored.state._resetId || '') !== (change.base._resetId || '') || change.reset) continue;
       restored.state = mergeProgress(restored.state, change.base, change.next);
     }
     restored.restoreLocal = false;
@@ -139,7 +139,15 @@ async function readCloudProgress(userId) {
 }
 
 function applyCloudProgress(state, updatedAt) {
-  st = { ...D, ...state, profile: { ...D.profile, ...state.profile } };
+  const wasReset = (st._resetId || '') !== (state._resetId || '');
+  st = { ...cloneProgress(D), ...state, profile: { ...D.profile, ...state.profile } };
+  if (wasReset) {
+    modal.classList.remove('open');
+    modal.removeAttribute('style');
+    clearSpeakingCapture();
+    const review = document.querySelector('#review-dialog');
+    if (review?.open) review.close();
+  }
   normalizeSkillTierProgress(st);
   capturedProgress = captureProgress(st);
   const all = users(); all[session] = { ...all[session], state: st, savedAt: Date.parse(updatedAt) };
@@ -158,7 +166,7 @@ async function flushProgress(userId) {
       const row = await readCloudProgress(userId);
       const remote = row?.state || change.base;
       if ((remote._syncReceipts?.[change.client] || 0) >= change.sequence ||
-        (!change.reset && (remote._resetId || '') !== (change.base._resetId || ''))) {
+        change.reset || (remote._resetId || '') !== (change.base._resetId || '')) {
         localStorage.removeItem(change.key); break;
       }
       const merged = mergeProgress(remote, change.base, change.next);
@@ -184,12 +192,13 @@ window.lpSaveProgress=state=>{
   if(!cloudSession?.access_token||!window.__lpCloudUser)return Promise.resolve(false);
   const userId=window.__lpCloudUser.id;
   const snapshot=captureProgress(state);
+  if ((snapshot._resetId || '') !== (capturedProgress?._resetId || '')) return Promise.resolve(false);
   if (!sameProgress(snapshot, capturedProgress)) {
-    const sequence = ++syncSequence, base = capturedProgress || captureProgress(D);
-    const change = progressChange(capturedProgress ? base : {}, snapshot);
+    const sequence = ++syncSequence;
+    const change = progressChange(capturedProgress || {}, snapshot);
     try {
       localStorage.setItem(outboxPrefix(userId) + syncClient + ':' + sequence, JSON.stringify({ client: syncClient, sequence,
-        createdAt: Date.now(), ...change, reset: (snapshot._resetId || '') !== (base._resetId || '') }));
+        createdAt: Date.now(), ...change }));
     } catch { return Promise.resolve(false); }
     capturedProgress = snapshot;
   }

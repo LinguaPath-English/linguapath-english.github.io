@@ -35,7 +35,7 @@ async function main() {
   const device = (local = storage()) => {
     const context = { localStorage: local, crypto: { randomUUID }, fetch: backend, URL, URLSearchParams, location: { hash: '' }, Date, console: { error() {} },
       D: copy(initial), st: copy(initial), skills: [['Writing'], ['Reading']], session: 'student', users: () => JSON.parse(local.getItem('users') || '{}'), USERS_KEY: 'users',
-      normalizeSkillTierProgress() {}, render() {}, draw() {}, modal: { classList: { contains: () => false } },
+      normalizeSkillTierProgress() {}, render() {}, draw() {}, document: { querySelector: () => null }, clearSpeakingCapture() {}, modal: { removeAttribute() {}, classList: { contains: () => false, remove() {} } },
       window: { __lpCloudUser: { id: 'student' }, addEventListener() {} } };
     vm.createContext(context);
     vm.runInContext(read('progress-sync.js'), context);
@@ -77,11 +77,19 @@ async function main() {
   assert.equal(await reloaded.window.lpSaveProgress(reloaded.st), true);
   assert.equal(row.state.exercisesCompleted, committed + 1, 'Queued answer survives a reload');
   const reset = { ...copy(initial), _resetId: randomUUID() };
-  assert.equal(await a.window.lpSaveProgress(reset), true);
+  assert.equal(await a.window.lpSaveProgress(reset), false, 'Student sync cannot request a reset');
+  row = { state: copy(reset), updated_at: new Date(Date.now() + 1000).toISOString() };
+  b.localStorage.setItem('linguapath-outbox:student:legacy-reset', JSON.stringify({
+    client: 'legacy', sequence: 1, createdAt: 1, reset: true, base: initial,
+    next: { ...initial, _resetId: randomUUID() }
+  }));
   assert.equal(row.state.exercisesCompleted, 0);
   assert.equal(await answer(b, 'Reading', 4), true);
   assert.equal(row.state.exercisesCompleted, 0, 'Stale device cannot undo an account reset');
   assert.equal(Object.keys(row.state.earnedAchievements || {}).length, 0, 'Stale device cannot revive reset badges');
+  assert.equal(b.st._resetId, reset._resetId);
+  assert.equal(await answer(b, 'Reading', 0), true);
+  assert.equal(row.state.exercisesCompleted, 1, 'New exercises save normally after reset');
   const cloud = vm.runInContext('restoreSavedProgress', a)({ savedAt: Date.now() + 1000, state: initial }, row);
   assert.equal(cloud.restoreLocal, false, 'Legacy local data cannot undo a reset');
   console.log('Concurrent saves, per-skill cursors, lost-response retry, offline reload, and reset protection passed.');
