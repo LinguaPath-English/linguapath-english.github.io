@@ -88,6 +88,21 @@
       resumeHint.textContent = `Tier ${tier} · ${review ? 'Missed questions' : position}`;
       todayPractice.textContent = `Continue ${saved.skill}${review ? ' review' : ''} →`;
     }
+    const dailyCount = Math.min(10, Math.max(0, Number(st.today) || 0));
+    $('#goal-percent').textContent = `${dailyCount * 10}%`;
+    $('#goal-hint').textContent = dailyCount === 10 ? 'Daily goal complete' : `${10 - dailyCount} more exercise${dailyCount === 9 ? '' : 's'} to keep your streak`;
+    document.querySelectorAll('#today .skill-card').forEach(button => {
+      const skill = button.dataset.skill;
+      const current = currentTier();
+      const missed = missedTierFor(skill, current);
+      const sessions = Object.values(st.practiceSessions || {}).filter(item => item.skill === skill);
+      const saved = sessions.find(item => item.tier === (missed || current)) ||
+        sessions.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+      const tier = missed || (saved && tierUnlocked(saved.tier) ? saved.tier : current);
+      const correct = Math.min(100, Math.max(0, Number(st.correctBySkillTier?.[skill]?.[tier - 1]) || 0));
+      button.querySelector('.skill-count').textContent = `Tier ${tier} · ${correct}/100 correct`;
+      button.querySelector('.skill-progress').value = correct;
+    });
     const dark = document.body.classList.contains('dark');
     $('#theme-switch').setAttribute('role', 'switch');
     $('#theme-switch').setAttribute('aria-checked', String(dark));

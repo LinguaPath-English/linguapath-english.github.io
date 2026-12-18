@@ -40,7 +40,7 @@ if (typeof document !== 'undefined' && document.querySelector('#review-dialog'))
   card.className = 'recall-card';
   card.setAttribute('aria-labelledby', 'review-count');
   card.innerHTML = '<div><p class="eyebrow">Remember what you learn</p><h2 id="review-count">Build lasting recall</h2><p id="review-description" class="muted"></p></div><button id="start-review" type="button" class="secondary" disabled>Review now</button>';
-  $('#today .lower-grid').after(card);
+  $('#today .lower-grid').prepend(card);
   let queue = [], index = 0, selected = '', checked = false, owner = null;
   const reviewMap = () => st.learningReview ||= {};
   const previousRender = render;

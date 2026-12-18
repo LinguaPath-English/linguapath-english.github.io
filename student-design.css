@@ -8,89 +8,162 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-#today{padding-top:14px}
-#today .today-heading{margin:4px 0 13px}
-.today-heading .eyebrow{margin-bottom:5px}
-.today-heading .muted{display:none}
-.practice-hero{padding:19px 22px;border-radius:19px}
-.practice-hero h2{font-size:clamp(23px,4vw,30px)}
-#resume-hint{margin:5px 0 12px}
-.practice-hero .primary{padding-block:10px}
-.practice-skills .section-title{margin:18px 0 8px;gap:12px}
-.practice-skills .section-title .text-button{flex-shrink:0}
-#today .skill-card{min-height:58px;grid-template-columns:var(--skill-tile-size, 38px) minmax(0,1fr);gap:8px;padding:8px 10px;border-radius:12px}
-#today .skill-card .skill-icon{width:var(--skill-tile-size, 38px);height:var(--skill-tile-size, 38px);grid-row:auto;border-radius:10px}
-#today .skill-icon svg{width:var(--skill-symbol-size, 24px);height:var(--skill-symbol-size, 24px)}
-#today .skill-card strong{font-size:16px}
-#today .skill-card small{display:none}
-
-body:not(.dark) #today .skill-card {
-  background-color: var(--today-skill-fill);
-  border-color: var(--today-skill-border);
+/* Today dashboard: Frosted Teal. Existing motion and app theme are shared below. */
+#today { padding-top: 22px; }
+#today .today-heading { margin: 4px 0 16px; }
+.today-heading .eyebrow { margin-bottom: 5px; }
+.today-heading .muted { display: none; }
+#today {
+  --card-tint: #f8fbfae8;
+  --card-edge: #cbd9d9;
+  --goal-track: #d6e4e4;
+  --goal-fill: #267c72;
+  --card-shadow: 0 5px 14px #163d3e0e;
 }
-
-body:not(.dark) #today .skill-card .skill-icon {
-  background: var(--today-skill-tile);
-  border-color: var(--today-skill-border);
-  color: var(--today-skill-ink);
+.dark #today {
+  --card-tint: var(--surface);
+  --card-edge: var(--line);
+  --goal-track: #344b45;
+  --goal-fill: #9bd7c0;
+  --card-shadow: none;
 }
-
-#today .skill-card.listening {
-  --today-skill-fill: #dcebe0;
-  --today-skill-border: #bdcfc1;
-  --today-skill-tile: #cfe2d4;
-  --today-skill-ink: #2f5b46;
+#today .practice-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 26px;
+  min-height: 138px;
+  border-radius: 17px;
 }
-
-#today .skill-card.reading {
-  --today-skill-fill: #e6e1f1;
-  --today-skill-border: #ccc2dd;
-  --today-skill-tile: #ddd4ed;
-  --today-skill-ink: #57446d;
+body:not(.dark) #today .practice-hero {
+  background: linear-gradient(125deg,#247e78,#164a4c 52%,#293e59);
+  box-shadow: 0 7px 20px #163d3e22;
 }
-
-#today .skill-card.writing {
-  --today-skill-fill: #f2e6d1;
-  --today-skill-border: #deccb1;
-  --today-skill-tile: #ecddbf;
-  --today-skill-ink: #714c2d;
+.practice-hero::before, .practice-hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: 85%;
+  height: 165%;
+  border-radius: 50%;
+  transform: rotate(-13deg);
+  background: #adf5e711;
+  left: -12%;
+  top: -115%;
 }
-
-#today .skill-card.speaking {
-  --today-skill-fill: #dce9ee;
-  --today-skill-border: #bdcfd9;
-  --today-skill-tile: #d1e3eb;
-  --today-skill-ink: #34596e;
+.practice-hero::after {
+  left: 39%;
+  top: 56%;
+  border-top: 2px solid #b7f9eb25;
+  background: #a4d7e610;
 }
-
-#today .skill-grid{gap:8px}
-#today .momentum{margin-top:14px;padding:14px 16px;border-radius:14px}
-#today :is(.welcome-guide,.lower-grid,.class-assignments,.recall-card){margin-top:14px}
-#today :is(.mini-card,.class-assignments,.recall-card){border-radius:16px}
-#today .momentum .accent-text{margin:0;font-variant-numeric:tabular-nums}
-#today .momentum .progress-track{margin-top:5px}
-#today .welcome-guide summary{font-size:14px}
-.momentum-heading{font-size:16px}
+#today .practice-hero h2 { font-size: clamp(24px,4vw,32px); }
+#resume-hint { margin: 5px 0 0; }
+.hero-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+#today .hero-actions button { min-height: 44px; padding: 11px 16px; border-radius: 10px; font-size: 14px; white-space: nowrap; }
+body:not(.dark) #today .practice-hero .primary { background: #fff; color: #164a4c; }
+#today .warmup-button { width: auto; height: auto; margin: 0; color: #fff; background: #ffffff13; border: 1px solid #ffffff45; font-weight: 700; }
+#today .warmup-button:focus-visible { outline-color: #d8ffed; }
+#today .momentum {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 22px;
+  margin-top: 18px;
+  padding: 19px 23px;
+  border: 1px solid var(--card-edge);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+}
+body:not(.dark) #today .momentum { background: var(--card-tint); }
+.goal-copy, .goal-visual { display: grid; gap: 5px; }
+.momentum-heading { font-size: 17px; }
+#today .momentum .accent-text, #goal-hint { color: var(--muted); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.goal-visual { width: 43%; text-align: right; }
+.goal-meter { display: flex; gap: 10px; align-items: center; }
+#goal-percent { color: var(--goal-fill); font-weight: 700; font-variant-numeric: tabular-nums; }
+#today .momentum .progress-track {
+  flex: 1;
+  height: 8px;
+  margin: 0;
+  background: var(--goal-track);
+  border-radius: 0;
+  mask-image: repeating-linear-gradient(to right,#000 0 8.5%,transparent 8.5% 10%);
+}
+#today .momentum .progress-track span { background: var(--goal-fill); }
+.practice-skills .section-title { margin: 26px 0 12px; gap: 12px; }
+.practice-skills .section-title .text-button { flex-shrink: 0; }
+#today .skill-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+#today .skill-card {
+  --skill-accent: #276e61;
+  --skill-tint: #daede5;
+  grid-template-columns: 48px minmax(0,1fr) auto;
+  gap: 14px;
+  padding: 14px 17px;
+  min-height: 92px;
+  border: 1px solid var(--card-edge);
+  border-radius: 16px;
+  background: var(--card-tint);
+  box-shadow: var(--card-shadow);
+}
+#today .skill-card.reading { --skill-accent: #7854a1; --skill-tint: #ebe1f4; }
+#today .skill-card.writing { --skill-accent: #a85d30; --skill-tint: #fae5d3; }
+#today .skill-card.speaking { --skill-accent: #3a6b9d; --skill-tint: #e1ebf7; }
+.dark #today .skill-card.listening { --skill-accent: #a6ceb8; --skill-tint: #32483e; }
+.dark #today .skill-card.reading { --skill-accent: #cab8e4; --skill-tint: #413b50; }
+.dark #today .skill-card.writing { --skill-accent: #e4bc98; --skill-tint: #4a3d32; }
+.dark #today .skill-card.speaking { --skill-accent: #a8c8e2; --skill-tint: #354552; }
+body #today .skill-card .skill-icon {
+  width: 48px;
+  height: 48px;
+  grid-row: auto;
+  margin: 0;
+  border-radius: 12px;
+  background: var(--skill-tint);
+  color: var(--skill-accent);
+  border-color: color-mix(in srgb,var(--skill-accent) 20%,var(--skill-tint));
+}
+#today .skill-icon svg { width: 27px; height: 27px; }
+#today .skill-content { display: grid; gap: 4px; min-width: 0; }
+#today .skill-card strong { grid-column: 1; font-size: 18px; }
+#today .skill-card small { grid-column: 1; display: block; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.skill-progress { grid-column: 1; appearance: none; width: 100%; height: 6px; border: 0; border-radius: 9px; background: var(--skill-tint); overflow: hidden; }
+.skill-progress::-webkit-progress-bar { background: var(--skill-tint); border-radius: 9px; }
+.skill-progress::-webkit-progress-value { background: var(--skill-accent); border-radius: 9px; transition: width .3s ease; }
+.skill-progress::-moz-progress-bar { background: var(--skill-accent); border-radius: 9px; }
+#today .card-arrow { display: block; position: static; color: var(--skill-accent); font-size: 18px; opacity: 1; }
+#today .lower-grid { grid-template-columns: 1.55fr 1fr; gap: 16px; margin-top: 22px; }
+#today .recall-card, #today .quote-card { margin: 0; border-radius: 16px; padding: 22px 24px; }
+#today .recall-card { border-color: var(--card-edge); background: var(--card-tint); box-shadow: var(--card-shadow); }
+body:not(.dark) #today .quote-card { background: #205956; }
+#today .quote-card p { margin: 8px 0 12px; }
+#today :is(.welcome-guide,.class-assignments) { margin-top: 14px; border-radius: 16px; }
+#today .welcome-guide summary { font-size: 14px; }
+@media (max-width: 760px) {
+  #today .practice-hero { flex-wrap: wrap; padding: 20px; gap: 18px; }
+  .hero-actions { justify-content: flex-start; }
+  #today .lower-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  #today .hero-actions { width: 100%; }
+  #today .hero-actions button { flex: 1 1 100%; }
+  #today .momentum { align-items: stretch; flex-direction: column; gap: 12px; padding: 16px; }
+  .goal-visual { width: 100%; text-align: left; }
+  #today .skill-grid { grid-template-columns: 1fr; }
+  #today .skill-card { padding: 12px; }
+}
 .bottom-nav{border-radius:999px}
 .bottom-nav .nav-item{border-radius:999px;min-height:48px}
 .badge-intro{margin-bottom:4px;color:var(--ink);font-weight:700}
 .badge-next-requirement{margin:0 0 16px;color:var(--muted);font-size:14px}
-@media(min-width:761px){
-  .practice-hero {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-  }
-  .practice-hero #resume-hint { margin-bottom: 0; }
-  .practice-hero .primary { flex-shrink: 0; }
-  #today .skill-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-}
 @media(max-width:760px){
   .shell-scroll>.topbar{min-height:54px;padding-block:6px}
   .topbar .sync-status{max-width:65px;line-height:1.2}
-  #today :is(.mini-card,.class-assignments,.recall-card){padding:16px}
-  .practice-hero{padding:14px 16px}
 }
 
 :root {
@@ -199,10 +272,7 @@ body.dark .shell .bottom-nav {
   to { transform: scale(1); }
 }
 
-@media (max-width:360px) {
-  #today .skill-card{--skill-tile-size:36px;--skill-symbol-size:23px;gap:6px;padding-inline:7px}
-  #today .skill-card strong{font-size:14px}
-}
+
 
 #profile {
   --profile-sage: #f4f6f4;
