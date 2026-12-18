@@ -8,7 +8,7 @@
   let dots=[],width=0,height=0,dpr=1;
   function resize(){
     width=innerWidth;height=innerHeight;dpr=Math.min(devicePixelRatio||1,1.5);canvas.width=width*dpr;canvas.height=height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
-    const count=Math.min(180,Math.max(65,Math.round(width*height/8500))),cols=Math.ceil(Math.sqrt(count*width/height)),rows=Math.ceil(count/cols),cellW=width/cols,cellH=height/rows;
+    const count=Math.min(216,Math.max(78,Math.round(width*height/7100))),cols=Math.ceil(Math.sqrt(count*width/height)),rows=Math.ceil(count/cols),cellW=width/cols,cellH=height/rows;
     dots=Array.from({length:count},(_,i)=>{const x=i%cols,y=Math.floor(i/cols);return{homeX:(x+.12+Math.random()*.76)*cellW,homeY:(y+.12+Math.random()*.76)*cellH,x:0,y:0,vx:0,vy:0,r:.8+Math.random()*1.6,a:.2+Math.random()*.32}});
     draw();
   }
