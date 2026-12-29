@@ -13,7 +13,7 @@ const element = () => ({
 
 async function testSync() {
   const status = element(), retry = element(), events = {};
-  let cloudOk = false, throws = false;
+  let cloudOk = false, throws = false, mobile = false;
   const window = {
     lpSaveProgress: async () => { if (throws) throw new Error('Connection interrupted'); return cloudOk; },
     lpCloudReady: false,
@@ -22,14 +22,14 @@ async function testSync() {
   };
   vm.runInNewContext(read('sync-indicator.js'), {
     document: { querySelector: selector => selector === '#sync-status' ? status : selector === '#sync-retry' ? retry : null },
-    window, st: {}, matchMedia: () => ({ matches: false }), Intl, Date
+    window, st: {}, matchMedia: () => ({ matches: mobile }), Intl, Date
   });
   assert.equal(status.textContent, 'Loading progress…');
   window.__lpCloudUser = { id: 'student-a' };
   events['lp:cloud-ready']({ detail: { updatedAt: new Date().toISOString() } });
   assert.equal(status.textContent, 'Saved to your account');
   assert.equal(await window.lpSaveProgress({}), false);
-  assert.equal(status.textContent, 'Not synced · Retry');
+  assert.equal(status.textContent, 'Saved on this device only');
   assert.equal(retry.hidden, false);
   cloudOk = true;
   retry.click();
@@ -39,6 +39,51 @@ async function testSync() {
   assert.equal(await window.lpSaveProgress({}), false);
   assert.equal(status.dataset.state, 'pending');
   assert.equal(retry.hidden, false);
+  mobile = true;
+  events.offline();
+  assert.equal(status.textContent, 'Offline · saved on this device only');
+  assert.equal(retry.hidden, false);
+  throws = false;
+  events.online();
+  assert.equal(await window.lpCloudPending, true);
+  assert.equal(status.textContent, 'Saved');
+  assert.equal(retry.hidden, true);
+}
+
+async function testQuotes() {
+  const source = read('script.js');
+  const start = source.indexOf('let quotePool =');
+  const end = source.indexOf('\n}', source.indexOf('function updateDailyQuote()', start)) + 2;
+  assert.ok(start >= 0 && end > start);
+  const day = '2026-12-28';
+  const state = { quoteDate: day, dailyQuote: 'Cached quote' };
+  const quote = element();
+  let requests = 0, saves = 0;
+  const replies = [{ ok: false }, { ok: true, json: async () => [] }, { ok: true, json: async () => ['Fresh quote'] }];
+  const context = vm.createContext({
+    document: { querySelector: () => quote }, st: state, todayKey: () => day,
+    fetch: async () => replies[requests++], save: () => { saves++; }
+  });
+  vm.runInContext(source.slice(start, end), context);
+  const render = () => vm.runInContext('updateDailyQuote()', context);
+  const settle = () => new Promise(setImmediate);
+  render();
+  assert.equal(quote.textContent, 'Cached quote');
+  assert.equal(requests, 0);
+
+  state.quoteDate = '';
+  render();
+  render();
+  assert.equal(requests, 1, 'Concurrent renders share the request');
+  await settle();
+  render();
+  await settle();
+  assert.equal(saves, 0, 'An empty response leaves the quote unchanged');
+  render();
+  await settle();
+  assert.equal(requests, 3);
+  assert.equal(quote.textContent, 'Fresh quote');
+  assert.equal(saves, 1);
 }
 
 async function testTeacher() {
@@ -109,7 +154,8 @@ function testFeedback() {
   assert.equal((read('index.html').match(/href="privacy\.html"/g) || []).length, 2);
   assert.ok(read('teacher.html').includes('href="privacy.html"'));
   await testSync();
+  await testQuotes();
   await testTeacher();
   testFeedback();
-  console.log('Student sync, teacher dashboard, account confirmation, and answer feedback passed.');
+  console.log('Student sync, daily quote caching and retry, teacher dashboard, account confirmation, and answer feedback passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

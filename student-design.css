@@ -1,3 +1,33 @@
+/* Consolidated ambient canvas + liquid navigation (previously separate CSS requests). */
+body{position:relative;isolation:isolate}
+.ambient-canvas{position:fixed;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+@media(forced-colors:active){.ambient-canvas{display:none}}
+.bottom-nav{position:relative;left:auto;bottom:auto;transform:none;justify-self:center;margin:8px 0 max(12px,env(safe-area-inset-bottom))}
+.bottom-nav{background:#f8fffbba;border:1px solid #ffffffd1;backdrop-filter:blur(24px) saturate(155%);-webkit-backdrop-filter:blur(24px) saturate(155%);box-shadow:0 14px 38px #10291f2b,inset 0 1px #ffffff;border-radius:24px;padding:8px;gap:5px}
+.nav-item{min-width:72px;padding:8px 14px;border-radius:17px;transition:background-color .2s ease,color .2s ease,transform .2s ease}
+.nav-item:hover{background:#ffffff78;transform:translateY(-1px)}
+.nav-item.active{background:#ffffffc7;color:#267355;box-shadow:0 3px 12px #244f391a,inset 0 1px #fff}
+.dark .bottom-nav{background:#172521c9;border-color:#ffffff25;box-shadow:0 14px 38px #0006,inset 0 1px #ffffff1c}
+.dark .nav-item:hover{background:#ffffff12}
+.dark .nav-item.active{background:#ffffff1c;color:#d9f5e2;box-shadow:inset 0 1px #ffffff22}
+@media(max-width:760px){.bottom-nav{width:calc(100% - 30px);padding:7px;gap:2px}.nav-item{min-width:0;flex:1;padding:7px 4px}}
+@media(prefers-reduced-transparency:reduce){.bottom-nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--surface)}}
+.bottom-nav .nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;min-width:76px;font-size:11px;font-weight:600;letter-spacing:.01em;color:#496558}
+.bottom-nav .nav-item span{display:grid;place-items:center;width:34px;height:30px;margin:0;border-radius:10px;transition:background-color .2s ease,transform .2s ease}
+.bottom-nav .nav-item svg{display:block;width:23px;height:23px;stroke-width:1.8}
+.bottom-nav .nav-item.active{background:#e3efe7;color:#164c34;box-shadow:inset 0 1px #fff9}
+.bottom-nav .nav-item.active span{background:#cbe3d2}
+.bottom-nav .nav-item:focus-visible{outline:2px solid #36805b;outline-offset:2px}
+.dark .bottom-nav .nav-item{color:#b7cbc0}
+.dark .bottom-nav .nav-item.active{background:#2b4237;color:#e4f4e8;box-shadow:inset 0 1px #ffffff18}
+.dark .bottom-nav .nav-item.active span{background:#3c5b49}
+.dark .bottom-nav .nav-item:focus-visible{outline-color:#a9d9b7}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.bottom-nav .nav-item:hover span{transform:translateY(-2px)}}
+@media(max-width:760px){.bottom-nav .nav-item{min-width:0;min-height:58px;padding:7px 4px}}
+
+.tier-badge{flex-shrink:0}
+.mistake-row p{white-space:pre-line}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -163,7 +193,13 @@ body:not(.dark) #today .quote-card { background: #205956; }
 .badge-next-requirement{margin:0 0 16px;color:var(--muted);font-size:14px}
 @media(max-width:760px){
   .shell-scroll>.topbar{min-height:54px;padding-block:6px}
-  .topbar .sync-status{max-width:65px;line-height:1.2}
+  .topbar:has(.sync-status[data-state="pending"]){flex-wrap:wrap;row-gap:6px}
+  .topbar .header-actions:has(.sync-status[data-state="pending"]){flex-basis:100%;justify-content:space-between}
+  .topbar .sync-control{max-width:140px;flex-wrap:nowrap}
+  .topbar .sync-control:has(.sync-status[data-state="pending"]){flex:1;max-width:none}
+  .topbar .sync-status{max-width:118px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+  .topbar .sync-status[data-state="pending"]{max-width:none;white-space:normal;overflow:visible}
+  .topbar .sync-retry{flex-shrink:0}
 }
 
 :root {
@@ -174,8 +210,11 @@ body:not(.dark) #today .quote-card { background: #205956; }
 }
 .shell-scroll {
   grid-area: 1 / 1;
-  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
-  scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+  scroll-padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+}
+.view {
+  padding-bottom: 24px;
 }
 body .shell .bottom-nav {
   grid-area: 1 / 1;

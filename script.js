@@ -27,7 +27,50 @@ function questionSetForId(id) {
   return match ? [match[1], Number(match[2])] : null;
 }
 let resumeStarted = false;
-let quotePool=[];fetch('quotes.json').then(r=>r.json()).then(quotes=>{quotePool=quotes;updateDailyQuote()}).catch(()=>{});function updateDailyQuote(){if(!quotePool.length||!document.querySelector('#daily-quote'))return;const today=todayKey(),used=Array.isArray(st.quoteUsed)?st.quoteUsed:[];if(st.quoteDate!==today||!st.dailyQuote){let next=used.filter(i=>i<quotePool.length);if(next.length>=quotePool.length)next=[];const available=quotePool.map((_,i)=>i).filter(i=>!next.includes(i)),pick=available[Math.floor(Math.random()*available.length)];st.quoteUsed=[...next,pick];st.quoteDate=today;st.dailyQuote=quotePool[pick];save()}document.querySelector('#daily-quote').textContent=st.dailyQuote}
+let quotePool = [];
+let quoteFetchStarted = false;
+
+async function loadQuotesIfNeeded() {
+  if (quoteFetchStarted) return;
+  quoteFetchStarted = true;
+  try {
+    const response = await fetch('quotes.json');
+    if (!response.ok) return;
+    const quotes = await response.json();
+    if (!Array.isArray(quotes) || !quotes.every(quote => typeof quote === 'string' && quote.trim())) return;
+    quotePool = quotes;
+  } catch {
+    // Leave the current quote in place. The next render can retry.
+    return;
+  } finally {
+    quoteFetchStarted = false;
+  }
+  if (quotePool.length) updateDailyQuote();
+}
+
+function updateDailyQuote() {
+  const element = document.querySelector('#daily-quote');
+  if (!element) return;
+  const today = todayKey();
+  if (st.quoteDate === today && st.dailyQuote) {
+    element.textContent = st.dailyQuote;
+    return;
+  }
+  if (!quotePool.length) {
+    void loadQuotesIfNeeded();
+    return;
+  }
+
+  let used = Array.isArray(st.quoteUsed) ? st.quoteUsed.filter(index => index < quotePool.length) : [];
+  if (used.length >= quotePool.length) used = [];
+  const available = quotePool.map((_, index) => index).filter(index => !used.includes(index));
+  const pick = available[Math.floor(Math.random() * available.length)];
+  st.quoteUsed = [...used, pick];
+  st.quoteDate = today;
+  st.dailyQuote = quotePool[pick];
+  save();
+  element.textContent = st.dailyQuote;
+}
 const skills=[['Listening','◉','Sharpen your ear','listening'],['Reading','▤','Find the evidence','reading'],['Writing','✎','Make ideas clear','writing'],['Speaking','◌','Find your voice','speaking']];
 const emptySkillTierProgress=()=>Object.fromEntries(skills.map(([name])=>[name,[0,0,0]]));function normalizeSkillTierProgress(state){const saved=state.correctBySkillTier||{};state.correctBySkillTier=emptySkillTierProgress();for(const [skill,counts] of Object.entries(saved))if(Array.isArray(counts)&&state.correctBySkillTier[skill])state.correctBySkillTier[skill]=[0,1,2].map(i=>Math.max(0,Number(counts[i])||0))}
 const journey=[['Everyday foundations','Listening · Reading','◉'],['Clear messages','Writing · Speaking','✎'],['Review checkpoint','Mixed practice','↻'],['Practice milestone','Complete another lesson','✓'],['Real-world English','Travel · study · work','▤'],['Cambridge checkpoint','Timed mixed review','★']];
@@ -94,6 +137,6 @@ function setAuthMode(login){
   document.querySelector('#auth-error').textContent='';
 }
 authToggle.addEventListener('click',()=>setAuthMode(!loginMode));
-setAuthMode(true);render();
-const baseRender=render;render=()=>{baseRender();const tier=currentTier(),names=['Foundation','Intermediate','Cambridge ready'],score=st.correctByTier[tier-1];document.querySelector('.tier-card h2').textContent=score+' correct answers';document.querySelector('.tier-card .eyebrow').textContent='Tier '+tier+' · '+names[tier-1];document.querySelector('.tier-card .muted').textContent=tier<3?(100-score)+' correct answers to the next tier':'All tiers unlocked';document.querySelector('.tier-badge').textContent=tier===1?'B1':tier===2?'B2':'C1';document.querySelector('.achievement-head .pill').textContent=st.correctByTier.filter(x=>x>=100).length+' of '+achievements.length+' unlocked';document.querySelector('.journey-list').innerHTML=journey.map((x,i)=>{const ok=i===0||st.lessons>=i||st.correct>=([0,1,2,3,5,10][i]||0);return '<div class="journey-node '+(ok?'':'locked')+'"><span class="node-icon">'+(ok?x[2]:'🔒')+'</span><div><strong>'+x[0]+'</strong><small>'+x[1]+'</small></div></div>'}).join('');const box=document.querySelector('.mistakes');box.innerHTML=st.mistakes.length?'<h2>Practice history</h2>'+st.mistakes.slice(0,8).map(x=>'<div class="mistake-row"><strong>'+x.skill+' · Tier '+(x.tier||1)+'</strong><p>'+x.prompt+'</p><small>Your answer: '+x.answer+' · Correct: '+x.correct+'</small></div>').join(''):'<h2>Practice history</h2><p class="muted">Missed questions will appear here after practice.</p>'};render();
+setAuthMode(true);
+const baseRender=render;render=()=>{baseRender();const tier=currentTier(),names=['Foundation','Intermediate','Cambridge ready'],score=st.correctByTier[tier-1];document.querySelector('.tier-card h2').textContent=score+' correct answers';document.querySelector('.tier-card .eyebrow').textContent='Tier '+tier+' · '+names[tier-1];document.querySelector('.tier-card .muted').textContent=tier<3?(100-score)+' correct answers to the next tier':'All tiers unlocked';document.querySelector('.tier-badge').textContent=tier===1?'B1':tier===2?'B2':'C1';document.querySelector('.achievement-head .pill').textContent=st.correctByTier.filter(x=>x>=100).length+' of '+achievements.length+' unlocked';document.querySelector('.journey-list').innerHTML=journey.map((x,i)=>{const ok=i===0||st.lessons>=i||st.correct>=([0,1,2,3,5,10][i]||0);return '<div class="journey-node '+(ok?'':'locked')+'"><span class="node-icon">'+(ok?x[2]:'🔒')+'</span><div><strong>'+x[0]+'</strong><small>'+x[1]+'</small></div></div>'}).join('');const box=document.querySelector('.mistakes');box.innerHTML=st.mistakes.length?'<h2>Practice history</h2>'+st.mistakes.slice(0,8).map(x=>'<div class="mistake-row"><strong>'+x.skill+' · Tier '+(x.tier||1)+'</strong><p>'+x.prompt+'</p><small>Your answer: '+x.answer+' · Correct: '+x.correct+'</small></div>').join(''):'<h2>Practice history</h2><p class="muted">Missed questions will appear here after practice.</p>'};
 const dashboardRender=render;render=()=>{dashboardRender();updateDailyQuote();const tier=currentTier(),dayPct=Math.min(100,Math.round(st.today/10*100)),streak=activeStreak();document.querySelector('.progress-track span').style.width=dayPct+'%';document.querySelector('#momentum-streak').textContent=streak+' day'+(streak===1?'':'s');document.querySelector('#momentum-today').textContent=st.today+' / 10';document.querySelector('#momentum-correct').textContent=st.correct;document.querySelector('#momentum-next').textContent=(100-st.correctByTier[tier-1])+' left';document.querySelector('#momentum-message').textContent=st.today>=10?'Daily goal complete — great work!':(10-st.today)+' more exercise'+(10-st.today===1?'':'s')+' to complete today\'s goal.';document.querySelector('#momentum-summary').textContent=st.lessons+' lesson'+(st.lessons===1?'':'s')+' completed · '+st.mistakes.length+' item'+(st.mistakes.length===1?'':'s')+' in review';document.querySelector('#daily-dots').innerHTML=Array.from({length:10},(_,i)=>'<span class="'+(i<st.today?'done':'')+'"></span>').join('')};render();

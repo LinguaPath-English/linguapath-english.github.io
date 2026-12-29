@@ -32,11 +32,11 @@ window.lpSaveProgress = async state => {
     if (revision === saveRevision) {
       saving = false;
       if (ok) showSaved();
-      else showSync('Not synced · Retry', 'Your progress is saved on this device only. Keep using this device and select Retry before switching devices.', true);
+      else showSync('Saved on this device only', 'Your progress is saved on this device only. Keep using this device and select Retry before switching devices.', true);
     }
     return ok;
   } catch {
-    if (revision === saveRevision) { saving = false; showSync('Not synced · Retry', 'Cloud sync failed. Keep this page open and select Retry before switching devices.', true); }
+    if (revision === saveRevision) { saving = false; showSync('Saved on this device only', 'Cloud sync failed. Keep this page open and select Retry before switching devices.', true); }
     return false;
   }
 };
@@ -46,7 +46,7 @@ syncRetry.addEventListener('click', () => {
 });
 document.querySelector('#practice-sync-retry')?.addEventListener('click', () => syncRetry.click());
 window.addEventListener('offline', () => {
-  if (window.__lpCloudUser) showSync('Offline · saved on this device', 'Answers stay on this device until the connection returns.', true);
+  if (window.__lpCloudUser) showSync('Offline · saved on this device only', 'Answers stay on this device until the connection returns.', true);
 });
 window.addEventListener('online', () => {
   if (saveFailed && window.__lpCloudUser) syncRetry.click();
