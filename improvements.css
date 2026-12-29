@@ -69,6 +69,12 @@ body:not(.dark) .skill-card small{color:#485c50}
 .dark .toast{background:#dceddf;color:#173629}
 .dialog-open{overflow:hidden}.practice-modal,.edit-modal{backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
 .practice-dialog{padding:0 28px 20px;max-height:calc(100dvh - 40px);overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+@supports selector(::-webkit-scrollbar){
+  .practice-dialog{scrollbar-width:auto}
+  .practice-dialog::-webkit-scrollbar{width:8px}
+  .practice-dialog::-webkit-scrollbar-track{margin-block:22px;background:transparent}
+  .practice-dialog::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+}
 .practice-top{padding:20px 0;gap:12px}.practice-dialog>.practice-top{position:sticky;top:0;background:var(--surface);z-index:2;border-bottom:1px solid var(--line);margin-bottom:18px}
 .practice-top .eyebrow{margin-bottom:3px}.practice-top strong{font-size:17px}.practice-score{border:1px solid var(--line);padding:6px 10px;border-radius:100px;font-size:12px;white-space:nowrap}
 .level-row:has(#level-buttons:empty){display:none}.lesson-progress{height:5px}.practice-meta{margin:10px 0;color:var(--muted)}
