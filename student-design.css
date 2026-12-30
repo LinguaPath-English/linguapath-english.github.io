@@ -347,7 +347,7 @@ body:not(.dark) #today .quote-card { background: #205956; }
   .topbar .sync-control:has(.sync-status[data-state="pending"]){flex:1;max-width:none}
   .topbar .sync-status{max-width:118px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
   .topbar .sync-status[data-state="pending"]{max-width:none;white-space:normal;overflow:visible}
-  .topbar .sync-retry{flex-shrink:0}
+  .topbar .sync-retry,.practice-save-feedback button{min-width:44px;min-height:44px;padding:10px 12px;font-size:12px;flex-shrink:0}
 }
 
 :root {
